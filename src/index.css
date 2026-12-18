@@ -1038,3 +1038,16 @@ select {
   background: transparent;
   padding: 0;
 }
+
+@keyframes osSpin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.os-spin {
+  animation: osSpin 1s linear infinite;
+}

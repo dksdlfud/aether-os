@@ -29,6 +29,7 @@ export type SnapZone = 'left' | 'right' | 'top' | 'tl' | 'tr' | 'bl' | 'br' | nu
 export interface WindowPayload {
   filePath?: string;
   initialDir?: string;
+  initialTab?: string;
 }
 
 export interface WindowBounds {

@@ -242,6 +242,76 @@ export async function resetAllVfsInDb(): Promise<Record<string, VfsNode>> {
   return loadOrSeedVfs();
 }
 
+export async function replaceAllVfsInDb(
+  nodes: Record<string, VfsNode>
+): Promise<Record<string, VfsNode>> {
+  const db = await getVfsDb();
+  const tx = db.transaction('vfs_nodes', 'readwrite');
+  await tx.store.clear();
+  for (const node of Object.values(nodes)) {
+    await tx.store.put(node);
+  }
+  await tx.done;
+  return nodes;
+}
+
+export interface SyncSnapshotSettings {
+  theme: 'dark' | 'light';
+  accent: 'ocean' | 'emerald' | 'amber' | 'coral' | 'slate';
+  wallpaper: string;
+  dockSize: 'compact' | 'normal' | 'large';
+  glassBlur: boolean;
+  soundEnabled: boolean;
+  username: string;
+  lockPasscode: string;
+  notes: {
+    id: string;
+    title: string;
+    content: string;
+    tone: 'sand' | 'sky' | 'mint' | 'rose';
+    todos: { id: string; text: string; done: boolean }[];
+    updatedAt: number;
+  }[];
+}
+
+export interface SyncSnapshotPayload {
+  version: 1;
+  savedAt: number;
+  nodes: Record<string, VfsNode>;
+  settings: SyncSnapshotSettings;
+}
+
+export async function buildSyncSnapshotZip(
+  nodes: Record<string, VfsNode>,
+  settings: SyncSnapshotSettings
+): Promise<Blob> {
+  const zip = new JSZip();
+  const payload: SyncSnapshotPayload = {
+    version: 1,
+    savedAt: Date.now(),
+    nodes,
+    settings,
+  };
+  zip.file('aether-state.json', JSON.stringify(payload));
+  return zip.generateAsync({
+    type: 'blob',
+    compression: 'DEFLATE',
+    compressionOptions: { level: 6 },
+  });
+}
+
+export async function parseSyncSnapshotZip(blob: Blob): Promise<SyncSnapshotPayload | null> {
+  const zip = await JSZip.loadAsync(blob);
+  const stateEntry = zip.file('aether-state.json');
+  if (!stateEntry) return null;
+  const raw = await stateEntry.async('string');
+  const parsed = JSON.parse(raw) as SyncSnapshotPayload;
+  if (!parsed || parsed.version !== 1 || !parsed.nodes || typeof parsed.nodes !== 'object') {
+    return null;
+  }
+  return parsed;
+}
+
 export async function buildZipFromNodes(
   nodes: Record<string, VfsNode>,
   rootPath = '/'

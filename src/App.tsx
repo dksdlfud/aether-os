@@ -14,6 +14,7 @@ import { SpotlightModal } from './components/shell/SpotlightModal';
 import { TopBar } from './components/shell/TopBar';
 import { SnapPreviewOverlay } from './components/window/SnapPreviewOverlay';
 import { WindowFrame } from './components/window/WindowFrame';
+import { useDriveSyncStore } from './os/store/useDriveSyncStore';
 import { useSystemStore } from './os/store/useSystemStore';
 import { useVfsStore } from './os/store/useVfsStore';
 import { useWindowStore } from './os/store/useWindowStore';
@@ -34,7 +35,7 @@ function renderWindowContent(win: WindowInstance) {
     case 'calculator':
       return <CalculatorApp />;
     case 'settings':
-      return <SettingsApp />;
+      return <SettingsApp win={win} />;
   }
 }
 
@@ -50,6 +51,8 @@ export function App() {
   const windows = useWindowStore((s) => s.windows);
   const openApp = useWindowStore((s) => s.openApp);
 
+  const startSyncEngine = useDriveSyncStore((s) => s.startSyncEngine);
+
   const bootedRef = useRef(false);
 
   useEffect(() => {
@@ -63,6 +66,12 @@ export function App() {
       openApp('editor', { filePath: '/Desktop/시작 가이드.md' }, 'CodePad — 시작 가이드.md');
     }
   }, [isReady, openApp]);
+
+  // Start Google Drive local-first auto-sync watcher once VFS is loaded
+  useEffect(() => {
+    if (!isReady) return;
+    return startSyncEngine();
+  }, [isReady, startSyncEngine]);
 
   return (
     <div

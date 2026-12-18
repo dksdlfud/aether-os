@@ -1,10 +1,15 @@
 import {
   Bell,
   Calendar as CalendarIcon,
+  Cloud,
+  CloudAlert,
+  CloudCheck,
+  CloudOff,
   Command,
   HardDrive,
   Lock,
   Moon,
+  RefreshCw,
   Search,
   SlidersHorizontal,
   Sparkles,
@@ -14,6 +19,7 @@ import {
 } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import { APP_DEFINITIONS, DOCK_APPS, WALLPAPER_PRESETS } from '../../os/registry/apps';
+import { useDriveSyncStore } from '../../os/store/useDriveSyncStore';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
@@ -51,6 +57,11 @@ export function TopBar() {
   const getTotalUsedBytes = useVfsStore((s) => s.getTotalUsedBytes);
   const nodes = useVfsStore((s) => s.nodes);
   void nodes;
+
+  const driveStatus = useDriveSyncStore((s) => s.status);
+  const driveClientId = useDriveSyncStore((s) => s.clientId);
+  const driveConnect = useDriveSyncStore((s) => s.connect);
+  const driveDirty = useDriveSyncStore((s) => s.isDirty);
 
   const [now, setNow] = useState(() => new Date());
 
@@ -123,6 +134,56 @@ export function TopBar() {
             >
               ⌘K
             </kbd>
+          </button>
+
+          <button
+            type="button"
+            id="btn-drive-sync"
+            className="topbar-btn"
+            title={
+              driveStatus === 'synced'
+                ? 'Google Drive 실시간 동기화됨 (설정 열기)'
+                : driveStatus === 'syncing' || driveStatus === 'connecting'
+                  ? 'Google Drive 동기화 중...'
+                  : driveStatus === 'expired'
+                    ? 'Google 로그인 만료됨 — 클릭하여 재연결'
+                    : driveStatus === 'error'
+                      ? 'Google Drive 동기화 오류 — 클릭하여 확인'
+                      : 'Google Drive 동기화 설정'
+            }
+            onClick={() => {
+              if (driveStatus === 'expired' && driveClientId) {
+                void driveConnect(true);
+              } else {
+                openApp('settings', { initialTab: 'sync' });
+              }
+            }}
+          >
+            {driveStatus === 'syncing' || driveStatus === 'connecting' ? (
+              <>
+                <RefreshCw size={13} className="os-spin" color="#38bdf8" />
+                <span style={{ fontSize: 11.5, color: '#38bdf8' }}>동기화 중</span>
+              </>
+            ) : driveStatus === 'synced' ? (
+              <>
+                <CloudCheck size={14} color={driveDirty ? '#fbbf24' : '#34d399'} />
+                <span style={{ fontSize: 11.5, opacity: 0.9 }}>
+                  {driveDirty ? '저장 대기' : '동기화됨'}
+                </span>
+              </>
+            ) : driveStatus === 'expired' ? (
+              <>
+                <CloudAlert size={14} color="#fbbf24" />
+                <span style={{ fontSize: 11.5, color: '#fbbf24' }}>재연결</span>
+              </>
+            ) : driveStatus === 'error' ? (
+              <>
+                <CloudOff size={14} color="#fb7185" />
+                <span style={{ fontSize: 11.5, color: '#fb7185' }}>오류</span>
+              </>
+            ) : (
+              <Cloud size={14} style={{ opacity: driveClientId ? 0.85 : 0.55 }} />
+            )}
           </button>
 
           <button

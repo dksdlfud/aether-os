@@ -1,19 +1,28 @@
 import {
   ArchiveRestore,
+  Cloud,
+  CloudCheck,
+  CloudDownload,
+  CloudOff,
+  CloudUpload,
+  Copy,
   Download,
+  ExternalLink,
   HardDrive,
   Image as ImageIcon,
   Lock,
   Palette,
+  RefreshCw,
   RotateCcw,
   Upload,
   User,
 } from 'lucide-react';
-import { useRef, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { WALLPAPER_PRESETS } from '../../os/registry/apps';
+import { useDriveSyncStore } from '../../os/store/useDriveSyncStore';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
-import type { AccentName, DockSize } from '../../os/types';
+import type { AccentName, DockSize, WindowInstance } from '../../os/types';
 import { formatBytes } from '../../os/vfs/pathUtils';
 
 const ACCENT_OPTIONS: { id: AccentName; label: string; color: string }[] = [
@@ -24,12 +33,30 @@ const ACCENT_OPTIONS: { id: AccentName; label: string; color: string }[] = [
   { id: 'slate', label: '스틸 슬레이트', color: 'hsl(212, 28%, 48%)' },
 ];
 
-export function SettingsApp() {
+type SettingsTab = 'appearance' | 'wallpaper' | 'security' | 'sync' | 'backup';
+
+export function SettingsApp({ win }: { win?: WindowInstance }) {
   const sys = useSystemStore();
   const vfs = useVfsStore();
+  const drive = useDriveSyncStore();
 
-  const [tab, setTab] = useState<'appearance' | 'wallpaper' | 'security' | 'backup'>('appearance');
+  const initialTab = win?.payload?.initialTab as SettingsTab | undefined;
+  const [tab, setTab] = useState<SettingsTab>(
+    initialTab && ['appearance', 'wallpaper', 'security', 'sync', 'backup'].includes(initialTab)
+      ? initialTab
+      : 'appearance'
+  );
   const [confirmReset, setConfirmReset] = useState(false);
+  const [clientIdDraft, setClientIdDraft] = useState(drive.clientId);
+
+  useEffect(() => {
+    if (
+      win?.payload?.initialTab &&
+      ['appearance', 'wallpaper', 'security', 'sync', 'backup'].includes(win.payload.initialTab)
+    ) {
+      setTab(win.payload.initialTab as SettingsTab);
+    }
+  }, [win?.payload?.initialTab]);
 
   const wallpaperInputRef = useRef<HTMLInputElement>(null);
   const backupZipInputRef = useRef<HTMLInputElement>(null);
@@ -38,10 +65,11 @@ export function SettingsApp() {
   const fileCount = allNodes.filter((n) => n.type === 'file').length;
   const folderCount = allNodes.filter((n) => n.type === 'folder').length;
   const totalBytes = vfs.getTotalUsedBytes();
+  const currentOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://dksdlfud.github.io';
 
   return (
     <div className="app-split">
-      <aside className="app-sidebar" style={{ width: 196, minWidth: 180 }}>
+      <aside className="app-sidebar" style={{ width: 204, minWidth: 184 }}>
         <div className="sidebar-section-label">시스템 환경설정</div>
         <button
           type="button"
@@ -66,6 +94,21 @@ export function SettingsApp() {
         >
           <User size={15} />
           <span>프로필 및 잠금화면</span>
+        </button>
+        <button
+          type="button"
+          id="settings-tab-sync"
+          className={`sidebar-nav-btn ${tab === 'sync' ? 'is-active' : ''}`}
+          onClick={() => setTab('sync')}
+        >
+          {drive.status === 'synced' ? (
+            <CloudCheck size={15} color="#34d399" />
+          ) : drive.status === 'syncing' ? (
+            <RefreshCw size={15} className="os-spin" color="#38bdf8" />
+          ) : (
+            <Cloud size={15} />
+          )}
+          <span>Google Drive 동기화</span>
         </button>
         <button
           type="button"
@@ -288,6 +331,261 @@ export function SettingsApp() {
                   <span>지금 화면 잠그기</span>
                 </button>
               </div>
+            </div>
+          </>
+        )}
+
+        {tab === 'sync' && (
+          <>
+            <div>
+              <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>Google Drive 실시간 자동 동기화</h3>
+              <p style={{ margin: '0 0 14px', fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.55 }}>
+                별도 서버 없이 내 Google Drive의 <code>AetherOS/aether-os-sync.zip</code>에 파일과
+                설정을 자동 동기화합니다. 이 앱이 만든 파일에만 접근(<code>drive.file</code>)하므로
+                다른 개인 드라이브 파일에는 접근하지 않습니다.
+              </p>
+
+              {/* Live Status Card */}
+              <div
+                style={{
+                  padding: 16,
+                  borderRadius: 12,
+                  background: 'var(--surface-panel)',
+                  border: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 12,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                    {drive.status === 'synced' ? (
+                      <CloudCheck size={20} color="#34d399" />
+                    ) : drive.status === 'syncing' || drive.status === 'connecting' ? (
+                      <RefreshCw size={20} className="os-spin" color="#38bdf8" />
+                    ) : drive.status === 'error' ? (
+                      <CloudOff size={20} color="#fb7185" />
+                    ) : (
+                      <Cloud size={20} color="var(--text-secondary)" />
+                    )}
+                    <div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>
+                        {drive.status === 'synced'
+                          ? drive.isDirty
+                            ? '연결됨 · 변경사항 업로드 대기 중...'
+                            : '실시간 동기화 활성화됨'
+                          : drive.status === 'syncing'
+                            ? 'Google Drive와 동기화 중...'
+                            : drive.status === 'connecting'
+                              ? 'Google 계정 연결 중...'
+                              : drive.status === 'expired'
+                                ? '인증 토큰 만료됨 (재연결 필요)'
+                                : drive.status === 'error'
+                                  ? '동기화 오류'
+                                  : '연결되지 않음'}
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                        {drive.connectedEmail ? `${drive.connectedEmail} · ` : ''}
+                        {drive.lastSyncedAt
+                          ? `마지막 동기화: ${new Date(drive.lastSyncedAt).toLocaleString('ko-KR')}`
+                          : '아직 동기화 기록이 없습니다'}
+                      </div>
+                    </div>
+                  </div>
+
+                  {drive.accessToken ? (
+                    <button
+                      type="button"
+                      className="os-btn os-btn-danger"
+                      onClick={() => drive.disconnect()}
+                    >
+                      연결 해제
+                    </button>
+                  ) : (
+                    <button
+                      type="button"
+                      id="btn-drive-connect"
+                      className="os-btn os-btn-primary"
+                      disabled={drive.status === 'connecting'}
+                      onClick={() => {
+                        if (clientIdDraft.trim() !== drive.clientId) {
+                          drive.setClientId(clientIdDraft.trim());
+                        }
+                        void drive.connect(true);
+                      }}
+                    >
+                      <Cloud size={14} />
+                      <span>{drive.status === 'expired' ? '다시 연결' : 'Google 계정으로 연결'}</span>
+                    </button>
+                  )}
+                </div>
+
+                {drive.errorMessage && (
+                  <div
+                    style={{
+                      fontSize: 12,
+                      color: '#fda4af',
+                      padding: '8px 10px',
+                      borderRadius: 8,
+                      background: 'rgba(225, 29, 72, 0.14)',
+                      border: '1px solid rgba(251, 113, 133, 0.25)',
+                    }}
+                  >
+                    {drive.errorMessage}
+                  </div>
+                )}
+
+                <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8, paddingTop: 4 }}>
+                  <button
+                    type="button"
+                    className={`os-btn ${drive.autoSync ? 'os-btn-primary' : ''}`}
+                    onClick={() => drive.setAutoSync(!drive.autoSync)}
+                  >
+                    <RefreshCw size={13} />
+                    <span>실시간 자동 동기화: {drive.autoSync ? '켜짐 (1.5초)' : '꺼짐'}</span>
+                  </button>
+
+                  {drive.accessToken && (
+                    <>
+                      <button
+                        type="button"
+                        className="os-btn"
+                        disabled={drive.status === 'syncing'}
+                        onClick={() => void drive.pushNow(false)}
+                      >
+                        <CloudUpload size={13.5} />
+                        <span>지금 업로드 (Push)</span>
+                      </button>
+                      <button
+                        type="button"
+                        className="os-btn"
+                        disabled={drive.status === 'syncing'}
+                        onClick={() => void drive.pullNow(false)}
+                      >
+                        <CloudDownload size={13.5} />
+                        <span>지금 불러오기 (Pull)</span>
+                      </button>
+                    </>
+                  )}
+                </div>
+              </div>
+            </div>
+
+            {/* Client ID Configuration */}
+            <div>
+              <label
+                style={{
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                  fontSize: 12.5,
+                  fontWeight: 600,
+                }}
+              >
+                <span>Google OAuth 2.0 클라이언트 ID</span>
+                <div style={{ display: 'flex', gap: 8 }}>
+                  <input
+                    id="input-drive-client-id"
+                    className="os-input"
+                    style={{ flex: 1, fontFamily: 'var(--font-mono)', fontSize: 12 }}
+                    placeholder="1234567890-abcdefg.apps.googleusercontent.com"
+                    value={clientIdDraft}
+                    onChange={(e) => setClientIdDraft(e.target.value)}
+                  />
+                  <button
+                    type="button"
+                    className="os-btn"
+                    onClick={() => {
+                      drive.setClientId(clientIdDraft.trim());
+                      sys.notify('클라이언트 ID 저장됨', '이제 [Google 계정으로 연결] 버튼을 눌러 시작하세요.', 'success');
+                    }}
+                  >
+                    저장
+                  </button>
+                </div>
+              </label>
+              <div style={{ fontSize: 11.5, color: 'var(--text-muted)', marginTop: 6 }}>
+                ※ 브라우저 로컬에만 저장되며, 변경 후 1.5초 뒤 자동 업로드 · 탭 복귀 및 30초마다 자동 수신합니다.
+              </div>
+            </div>
+
+            {/* 4-Step Setup Guide */}
+            <div
+              style={{
+                padding: 14,
+                borderRadius: 12,
+                background: 'var(--surface-panel)',
+                border: '1px solid var(--border-subtle)',
+                fontSize: 12,
+                lineHeight: 1.65,
+                color: 'var(--text-secondary)',
+              }}
+            >
+              <div
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  justifyContent: 'space-between',
+                  marginBottom: 8,
+                }}
+              >
+                <span style={{ fontWeight: 700, color: 'var(--text-primary)', fontSize: 12.5 }}>
+                  최초 1회 무료 설정 방법 (약 2분)
+                </span>
+                <a
+                  href="https://console.cloud.google.com/apis/credentials"
+                  target="_blank"
+                  rel="noreferrer"
+                  className="os-btn"
+                  style={{ height: 26, fontSize: 11.5, textDecoration: 'none' }}
+                >
+                  <span>Cloud Console 열기</span>
+                  <ExternalLink size={12} />
+                </a>
+              </div>
+              <ol style={{ margin: 0, paddingLeft: 18, display: 'flex', flexDirection: 'column', gap: 4 }}>
+                <li>
+                  Google Cloud Console에서 <strong>API 및 서비스 &gt; 라이브러리</strong>로 이동해{' '}
+                  <strong>Google Drive API</strong>를 사용 설정합니다.
+                </li>
+                <li>
+                  <strong>OAuth 동의 화면</strong>에서 테스트 사용자(본인 Gmail)를 추가합니다. (외부/테스트)
+                </li>
+                <li>
+                  <strong>사용자 인증 정보 &gt; OAuth 클라이언트 ID 만들기 &gt; 웹 애플리케이션</strong>을
+                  선택하고 <strong>승인된 JavaScript 원본</strong>에 아래 주소를 추가합니다:
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 6, marginTop: 4 }}>
+                    <code
+                      style={{
+                        padding: '3px 8px',
+                        borderRadius: 6,
+                        background: 'var(--surface-input)',
+                        border: '1px solid var(--border-subtle)',
+                        color: 'var(--text-primary)',
+                        fontFamily: 'var(--font-mono)',
+                      }}
+                    >
+                      {currentOrigin}
+                    </code>
+                    <button
+                      type="button"
+                      className="os-btn"
+                      style={{ height: 24, fontSize: 11 }}
+                      onClick={() => {
+                        void navigator.clipboard?.writeText(currentOrigin);
+                        sys.notify('주소 복사됨', `${currentOrigin} 이 클립보드에 복사되었습니다.`, 'info');
+                      }}
+                    >
+                      <Copy size={11.5} />
+                      <span>복사</span>
+                    </button>
+                  </div>
+                </li>
+                <li>
+                  발급된 클라이언트 ID(<code>.apps.googleusercontent.com</code>)를 위 입력란에 붙여넣고
+                  저장한 뒤 <strong>Google 계정으로 연결</strong>을 누르면 완료됩니다.
+                </li>
+              </ol>
             </div>
           </>
         )}

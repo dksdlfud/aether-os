@@ -6,6 +6,7 @@ import {
   extractZipToEntries,
   loadOrSeedVfs,
   persistNodeToDb,
+  replaceAllVfsInDb,
   resetAllVfsInDb,
 } from '../vfs/db';
 import {
@@ -57,6 +58,7 @@ interface VfsState {
   exportFullBackupZip: () => Promise<void>;
   importFullBackupZip: (file: File) => Promise<void>;
   factoryResetVfs: () => Promise<void>;
+  replaceAllNodes: (nodes: Record<string, VfsNode>) => Promise<void>;
 
   openNode: (nodeOrPath: VfsNode | string) => void;
   searchNodes: (query: string) => VfsNode[];
@@ -570,6 +572,11 @@ export const useVfsStore = create<VfsState>((set, get) => ({
     useSystemStore
       .getState()
       .notify('초기화 완료', '가상 파일 시스템이 초기 상태로 복구되었습니다.', 'info');
+  },
+
+  replaceAllNodes: async (nextNodes) => {
+    const saved = await replaceAllVfsInDb(nextNodes);
+    set({ nodes: saved, clipboard: null });
   },
 
   openNode: (nodeOrPath) => {
