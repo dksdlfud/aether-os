@@ -48,9 +48,12 @@ export function WindowFrame({
     wasSnapped: boolean;
   } | null>(null);
 
-  if (win.isMinimized) return null;
+  const isFocused = activeWindowId === win.id && !win.isMinimized;
 
-  const isFocused = activeWindowId === win.id;
+  const setGlobalDragging = (active: boolean) => {
+    setIsDragging(active);
+    document.body.classList.toggle('os-window-dragging', active);
+  };
 
   const handleTitleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
@@ -65,7 +68,7 @@ export function WindowFrame({
       winY: win.y,
       wasSnapped: Boolean(win.isMaximized || win.snapZone),
     };
-    setIsDragging(true);
+    setGlobalDragging(true);
     let currentZone: SnapZone = null;
 
     const onMove = (ev: MouseEvent) => {
@@ -103,7 +106,7 @@ export function WindowFrame({
     const onUp = () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
-      setIsDragging(false);
+      setGlobalDragging(false);
       dragOriginRef.current = null;
       if (currentZone) {
         snapWindow(win.id, currentZone);
@@ -125,7 +128,7 @@ export function WindowFrame({
     const startX = e.clientX;
     const startY = e.clientY;
     const init = { x: win.x, y: win.y, width: win.width, height: win.height };
-    setIsDragging(true);
+    setGlobalDragging(true);
 
     const onMove = (ev: MouseEvent) => {
       const dx = ev.clientX - startX;
@@ -161,7 +164,7 @@ export function WindowFrame({
     const onUp = () => {
       window.removeEventListener('mousemove', onMove);
       window.removeEventListener('mouseup', onUp);
-      setIsDragging(false);
+      setGlobalDragging(false);
     };
 
     window.addEventListener('mousemove', onMove);
@@ -174,10 +177,12 @@ export function WindowFrame({
     <section
       id={`os-window-${win.id}`}
       aria-label={win.title}
+      aria-hidden={win.isMinimized || undefined}
       className={`os-window ${isFocused ? 'is-focused' : ''} ${win.snapZone ? 'is-snapped' : ''} ${
         isDragging ? 'is-dragging' : ''
       }`}
       style={{
+        display: win.isMinimized ? 'none' : 'flex',
         left: win.x,
         top: win.y,
         width: win.width,

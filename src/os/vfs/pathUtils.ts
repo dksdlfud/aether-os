@@ -69,6 +69,12 @@ export function guessMimeType(filename: string): string {
       return 'text/tab-separated-values';
     case 'pdf':
       return 'application/pdf';
+    case 'hwp':
+      return 'application/x-hwp';
+    case 'hwpx':
+      return 'application/hwp+zip';
+    case 'hml':
+      return 'application/xml';
     case 'enc':
       return 'application/x-aether-encrypted';
     case 'html':
@@ -134,8 +140,20 @@ export function isDataOrPdfNode(node: VfsNode): boolean {
   );
 }
 
+export function isHwpNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  const ext = getExtension(node.name);
+  return (
+    ['hwp', 'hwpx', 'hml'].includes(ext) ||
+    node.mimeType === 'application/x-hwp' ||
+    node.mimeType === 'application/hwp+zip' ||
+    node.mimeType === 'application/haansofthwp'
+  );
+}
+
 export function getAssociatedApp(node: VfsNode): AppId {
   if (node.type === 'folder') return 'files';
+  if (isHwpNode(node)) return 'hwp';
   if (isImageNode(node) || isAudioOrVideoNode(node)) return 'media';
   if (isDataOrPdfNode(node)) return 'viewer';
   return 'editor';

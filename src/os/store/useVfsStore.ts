@@ -428,12 +428,19 @@ export const useVfsStore = create<VfsState>((set, get) => ({
       }
 
       const mime = file.type || guessMimeType(file.name);
+      const lowerName = file.name.toLowerCase();
       const isBinary =
         mime.startsWith('image/') ||
         mime.startsWith('audio/') ||
         mime.startsWith('video/') ||
         mime === 'application/pdf' ||
-        mime === 'application/zip';
+        mime === 'application/zip' ||
+        mime === 'application/x-hwp' ||
+        mime === 'application/hwp+zip' ||
+        mime === 'application/haansofthwp' ||
+        lowerName.endsWith('.hwp') ||
+        lowerName.endsWith('.hwpx') ||
+        lowerName.endsWith('.hml');
 
       const content = isBinary ? await readFileAsDataUrl(file) : await file.text();
       await get().writeFile(destPath, content, mime);

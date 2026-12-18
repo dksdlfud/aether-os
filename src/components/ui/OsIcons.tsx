@@ -24,6 +24,7 @@ import {
   getExtension,
   isAudioOrVideoNode,
   isEncryptedNode,
+  isHwpNode,
   isImageNode,
 } from '../../os/vfs/pathUtils';
 
@@ -35,6 +36,20 @@ export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: num
     switch (appId) {
       case 'files':
         return <Folder size={iconSize} strokeWidth={2} />;
+      case 'hwp':
+        return (
+          <span
+            style={{
+              fontWeight: 800,
+              fontSize: Math.round(size * 0.5),
+              lineHeight: 1,
+              letterSpacing: '-0.04em',
+              fontFamily: 'var(--font-sans)',
+            }}
+          >
+            한
+          </span>
+        );
       case 'editor':
         return <Code2 size={iconSize} strokeWidth={2} />;
       case 'terminal':
@@ -116,6 +131,25 @@ export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number
         }}
       >
         <Lock size={Math.round(size * 0.5)} color="#fbbf24" />
+      </span>
+    );
+  }
+
+  if (isHwpNode(node)) {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(145deg, #2563eb, #1e40af)',
+          color: '#ffffff',
+          fontWeight: 800,
+          fontSize: Math.round(size * 0.48),
+          lineHeight: 1,
+        }}
+      >
+        한
       </span>
     );
   }

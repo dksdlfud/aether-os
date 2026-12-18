@@ -17,6 +17,7 @@ export interface VfsNode {
 
 export type AppId =
   | 'files'
+  | 'hwp'
   | 'editor'
   | 'terminal'
   | 'viewer'

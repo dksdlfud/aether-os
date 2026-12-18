@@ -28,6 +28,7 @@ import {
   isAudioOrVideoNode,
   isDataOrPdfNode,
   isEncryptedNode,
+  isHwpNode,
   isImageNode,
   normalizePath,
 } from '../../os/vfs/pathUtils';
@@ -556,6 +557,22 @@ export function FilesApp({ win }: { win: WindowInstance }) {
                                     },
                                   ]
                                 : []),
+                              ...(item.type === 'file' &&
+                              !isEncryptedNode(item) &&
+                              (getExtension(item.name) === 'pdf' || item.mimeType === 'application/pdf')
+                                ? [
+                                    {
+                                      id: 'open-hwp-pdf',
+                                      label: '한글(rhwp)로 편집 가져오기',
+                                      onClick: () =>
+                                        openApp(
+                                          'hwp',
+                                          { filePath: item.path },
+                                          `한글 (rhwp) — ${item.name}`
+                                        ),
+                                    },
+                                  ]
+                                : []),
                               ...(item.type === 'file' && !isEncryptedNode(item) && isImageNode(item)
                                 ? [
                                     {
@@ -827,8 +844,27 @@ export function FilesApp({ win }: { win: WindowInstance }) {
               </div>
             )}
 
+            {isHwpNode(selectedNode) && (
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 8,
+                  background: 'rgba(37, 99, 235, 0.14)',
+                  border: '1px solid rgba(59, 130, 246, 0.35)',
+                  fontSize: 11.5,
+                  color: '#93c5fd',
+                  lineHeight: 1.5,
+                }}
+              >
+                <strong>한글 문서 (rhwp-studio)</strong>
+                <br />
+                Rust + WebAssembly 한글 편집기에서 열람·편집·PDF/HWPX 내보내기가 가능합니다.
+              </div>
+            )}
+
             {selectedNode.type === 'file' &&
               !isEncryptedNode(selectedNode) &&
+              !isHwpNode(selectedNode) &&
               !isImageNode(selectedNode) &&
               !isAudioOrVideoNode(selectedNode) &&
               selectedNode.mimeType !== 'application/pdf' &&

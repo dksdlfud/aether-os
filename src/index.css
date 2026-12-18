@@ -1051,3 +1051,16 @@ select {
 .os-spin {
   animation: osSpin 1s linear infinite;
 }
+
+/* Prevent iframes (such as rhwp-studio) from swallowing pointer events during window drag/resize */
+body.os-window-dragging iframe {
+  pointer-events: none !important;
+}
+
+.os-window.is-dragging .window-body {
+  pointer-events: none;
+}
+
+.os-dock {
+  max-width: calc(100vw - 24px);
+}

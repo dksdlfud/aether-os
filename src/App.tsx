@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { CalculatorApp } from './apps/calculator/CalculatorApp';
 import { CodePadApp } from './apps/editor/CodePadApp';
 import { FilesApp } from './apps/files/FilesApp';
+import { HangulApp } from './apps/hwp/HangulApp';
 import { KanbanApp } from './apps/kanban/KanbanApp';
 import { MediaApp } from './apps/media/MediaApp';
 import { NotesApp } from './apps/notes/NotesApp';
@@ -30,6 +31,8 @@ function renderWindowContent(win: WindowInstance) {
   switch (win.appId) {
     case 'files':
       return <FilesApp win={win} />;
+    case 'hwp':
+      return <HangulApp win={win} />;
     case 'editor':
       return <CodePadApp win={win} />;
     case 'terminal':

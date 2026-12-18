@@ -226,6 +226,13 @@ export function DesktopCanvas() {
         },
       },
       {
+        id: 'new-hwp',
+        label: '새 한글 문서 (rhwp)',
+        onClick: () => {
+          openApp('hwp');
+        },
+      },
+      {
         id: 'paste',
         label: '붙여넣기',
         shortcut: 'Ctrl+V',
@@ -300,6 +307,16 @@ export function DesktopCanvas() {
               label: '데이터 & PDF 뷰어로 열기',
               onClick: () =>
                 openApp('viewer', { filePath: item.path }, `데이터 & PDF 뷰어 — ${item.name}`),
+            },
+          ]
+        : []),
+      ...(item.type === 'file' && !encrypted && (ext === 'pdf' || item.mimeType === 'application/pdf')
+        ? [
+            {
+              id: 'open-hwp-pdf',
+              label: '한글(rhwp)로 편집 가져오기',
+              onClick: () =>
+                openApp('hwp', { filePath: item.path }, `한글 (rhwp) — ${item.name}`),
             },
           ]
         : []),

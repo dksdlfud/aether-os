@@ -24,6 +24,17 @@ export const APP_DEFINITIONS: Record<AppId, AppDefinition> = {
     accentBg: 'linear-gradient(145deg, #0284c7, #0369a1)',
     singleton: false,
   },
+  hwp: {
+    id: 'hwp',
+    name: '한글 (rhwp)',
+    subtitle: 'Rust+WASM HWP/HWPX 문서 편집기',
+    defaultWidth: 1120,
+    defaultHeight: 680,
+    minWidth: 640,
+    minHeight: 420,
+    accentBg: 'linear-gradient(145deg, #2563eb, #1d4ed8)',
+    singleton: true,
+  },
   editor: {
     id: 'editor',
     name: 'CodePad',
@@ -127,6 +138,7 @@ export const APP_DEFINITIONS: Record<AppId, AppDefinition> = {
 
 export const DOCK_APPS: AppId[] = [
   'files',
+  'hwp',
   'editor',
   'terminal',
   'kanban',

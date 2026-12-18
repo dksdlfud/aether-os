@@ -412,6 +412,9 @@ export async function extractZipToEntries(
         mime.startsWith('image/') ||
         mime.startsWith('audio/') ||
         mime.startsWith('video/') ||
+        mime === 'application/pdf' ||
+        mime === 'application/x-hwp' ||
+        mime === 'application/hwp+zip' ||
         mime === 'application/zip'
       ) {
         const b64 = await entry.async('base64');
