@@ -3,8 +3,14 @@ import { persist } from 'zustand/middleware';
 import type {
   AccentName,
   ContextMenuState,
+  CryptoPromptState,
+  DesktopWidgetsConfig,
   DockSize,
+  FileVersionEntry,
+  KanbanCard,
+  KanbanColumnId,
   OsNotification,
+  ShellModePreference,
   StickyNoteItem,
   ThemeMode,
 } from '../types';
@@ -19,17 +25,24 @@ interface SystemState {
   username: string;
   lockPasscode: string;
   isLocked: boolean;
+  shellMode: ShellModePreference;
 
   spotlightOpen: boolean;
   controlCenterOpen: boolean;
   calendarOpen: boolean;
   notificationCenterOpen: boolean;
   startMenuOpen: boolean;
+  windowSwitcherOpen: boolean;
+  cheatSheetOpen: boolean;
   contextMenu: ContextMenuState | null;
+  cryptoPrompt: CryptoPromptState | null;
 
   notifications: OsNotification[];
   toasts: OsNotification[];
   notes: StickyNoteItem[];
+  kanbanCards: KanbanCard[];
+  widgets: DesktopWidgetsConfig;
+  fileVersions: Record<string, FileVersionEntry[]>;
 
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
@@ -40,6 +53,7 @@ interface SystemState {
   setSoundEnabled: (enabled: boolean) => void;
   setUsername: (name: string) => void;
   setLockPasscode: (code: string) => void;
+  setShellMode: (mode: ShellModePreference) => void;
   lockScreen: () => void;
   unlockScreen: (code?: string) => boolean;
 
@@ -48,10 +62,15 @@ interface SystemState {
   setCalendarOpen: (open: boolean) => void;
   setNotificationCenterOpen: (open: boolean) => void;
   setStartMenuOpen: (open: boolean) => void;
+  setWindowSwitcherOpen: (open: boolean) => void;
+  setCheatSheetOpen: (open: boolean) => void;
   closeAllPopovers: () => void;
 
   openContextMenu: (x: number, y: number, items: ContextMenuState['items']) => void;
   closeContextMenu: () => void;
+
+  openCryptoPrompt: (prompt: CryptoPromptState) => void;
+  closeCryptoPrompt: () => void;
 
   notify: (title: string, message: string, type?: OsNotification['type']) => void;
   dismissToast: (id: string) => void;
@@ -60,33 +79,92 @@ interface SystemState {
   addNote: () => string;
   updateNote: (id: string, patch: Partial<StickyNoteItem>) => void;
   deleteNote: (id: string) => void;
+
+  addKanbanCard: (card: Omit<KanbanCard, 'id' | 'createdAt'>) => string;
+  updateKanbanCard: (id: string, patch: Partial<KanbanCard>) => void;
+  moveKanbanCard: (id: string, targetCol: KanbanColumnId) => void;
+  deleteKanbanCard: (id: string) => void;
+
+  updateWidgets: (patch: Partial<DesktopWidgetsConfig>) => void;
+
+  recordFileVersion: (path: string, content: string) => void;
+  getFileVersions: (path: string) => FileVersionEntry[];
 }
 
 const DEFAULT_NOTES: StickyNoteItem[] = [
   {
     id: 'note-welcome',
     title: '개인 웹 OS 체크리스트',
-    content: '자주 쓰는 아이디어와 할 일을 이곳에 기록하세요. 브라우저 로컬 스토리지에 즉시 자동 저장됩니다.',
+    content: '자주 쓰는 아이디어와 할 일을 이곳에 기록하세요. 브라우저 및 Google Drive에 자동 저장됩니다.',
     tone: 'sand',
     todos: [
       { id: 't1', text: 'Ctrl + K 로 Spotlight 실행해 보기', done: true },
-      { id: 't2', text: '창을 화면 좌/우 끝으로 드래그해 화면 분할하기', done: false },
-      { id: 't3', text: '터미널에서 ls /Desktop 명령어 실행하기', done: false },
-      { id: 't4', text: '설정에서 전체 OS ZIP 백업 테스트하기', done: false },
+      { id: 't2', text: '바탕화면 위젯(시계·뽀모도로·할 일) 활용해 보기', done: false },
+      { id: 't3', text: '중요 파일을 우클릭해 AES-256 암호화 잠금 테스트', done: false },
+      { id: 't4', text: 'F1 키로 단축키 치트시트 확인하기', done: false },
     ],
     updatedAt: Date.now(),
   },
   {
     id: 'note-ideas',
     title: '프로젝트 아이디어 노트',
-    content: 'CodePad에서 마크다운 문서를 작성하고 실시간 프리뷰로 문서를 정리할 수 있습니다.',
+    content: 'CodePad에서 마크다운 문서를 작성하고 버전 히스토리로 이전 저장본을 언제든 복원할 수 있습니다.',
     tone: 'sky',
     todos: [
-      { id: 't5', text: '내 컴퓨터 이미지 드래그 앤 드롭으로 업로드', done: false },
+      { id: 't5', text: '화이트보드에서 스케치 후 PNG로 저장해 보기', done: false },
     ],
     updatedAt: Date.now() - 3600_000,
   },
 ];
+
+const DEFAULT_KANBAN: KanbanCard[] = [
+  {
+    id: 'kb-1',
+    column: 'todo',
+    title: '개인 백업 루틴 점검',
+    description: '중요 설정 및 보안 문서를 AES-256(.enc)으로 잠그고 Drive 동기화 확인',
+    priority: 'high',
+    tag: '보안',
+    dueDate: '이번 주',
+    createdAt: Date.now() - 7200_000,
+  },
+  {
+    id: 'kb-2',
+    column: 'in_progress',
+    title: 'AetherOS 워크스페이스 커스터마이징',
+    description: '바탕화면 위젯 배치 및 자주 쓰는 마크다운 노트 템플릿 구성',
+    priority: 'medium',
+    tag: '시스템',
+    createdAt: Date.now() - 3600_000,
+  },
+  {
+    id: 'kb-3',
+    column: 'review',
+    title: '월간 지출 CSV 데이터 정리',
+    description: '데이터 뷰어 앱에서 예산-및-지출내역.csv 표 편집 및 합계 점검',
+    priority: 'low',
+    tag: '데이터',
+    createdAt: Date.now() - 1800_000,
+  },
+  {
+    id: 'kb-4',
+    column: 'done',
+    title: 'Google Drive 실시간 동기화 구축',
+    description: '어디서 접속하든 동일한 파일과 화면 설정 유지 완료',
+    priority: 'high',
+    tag: '클라우드',
+    createdAt: Date.now() - 86400_000,
+  },
+];
+
+export const DEFAULT_WIDGETS: DesktopWidgetsConfig = {
+  showClock: true,
+  showPomodoro: true,
+  showTodo: false,
+  clockPos: { x: -1, y: 54 },
+  pomodoroPos: { x: -1, y: 204 },
+  todoPos: { x: -1, y: 404 },
+};
 
 export const useSystemStore = create<SystemState>()(
   persist(
@@ -100,19 +178,23 @@ export const useSystemStore = create<SystemState>()(
       username: '내 워크스페이스',
       lockPasscode: '',
       isLocked: false,
+      shellMode: 'auto',
 
       spotlightOpen: false,
       controlCenterOpen: false,
       calendarOpen: false,
       notificationCenterOpen: false,
       startMenuOpen: false,
+      windowSwitcherOpen: false,
+      cheatSheetOpen: false,
       contextMenu: null,
+      cryptoPrompt: null,
 
       notifications: [
         {
           id: 'boot-welcome',
           title: 'AetherOS 준비 완료',
-          message: 'IndexedDB 가상 파일 시스템이 마운트되었습니다.',
+          message: '가상 파일 시스템 및 세션 복원 엔진이 활성화되었습니다.',
           timestamp: Date.now(),
           type: 'success',
           read: true,
@@ -120,6 +202,9 @@ export const useSystemStore = create<SystemState>()(
       ],
       toasts: [],
       notes: DEFAULT_NOTES,
+      kanbanCards: DEFAULT_KANBAN,
+      widgets: DEFAULT_WIDGETS,
+      fileVersions: {},
 
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
@@ -130,6 +215,7 @@ export const useSystemStore = create<SystemState>()(
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setUsername: (username) => set({ username }),
       setLockPasscode: (lockPasscode) => set({ lockPasscode }),
+      setShellMode: (shellMode) => set({ shellMode }),
       lockScreen: () =>
         set({
           isLocked: true,
@@ -138,6 +224,8 @@ export const useSystemStore = create<SystemState>()(
           calendarOpen: false,
           notificationCenterOpen: false,
           startMenuOpen: false,
+          windowSwitcherOpen: false,
+          cheatSheetOpen: false,
           contextMenu: null,
         }),
       unlockScreen: (code = '') => {
@@ -156,6 +244,7 @@ export const useSystemStore = create<SystemState>()(
           calendarOpen: false,
           notificationCenterOpen: false,
           startMenuOpen: false,
+          windowSwitcherOpen: false,
           contextMenu: null,
         }),
       setControlCenterOpen: (open) =>
@@ -193,6 +282,19 @@ export const useSystemStore = create<SystemState>()(
           notificationCenterOpen: false,
           contextMenu: null,
         }),
+      setWindowSwitcherOpen: (open) =>
+        set({
+          windowSwitcherOpen: open,
+          spotlightOpen: false,
+          contextMenu: null,
+        }),
+      setCheatSheetOpen: (open) =>
+        set({
+          cheatSheetOpen: open,
+          startMenuOpen: false,
+          controlCenterOpen: false,
+          contextMenu: null,
+        }),
       closeAllPopovers: () =>
         set({
           spotlightOpen: false,
@@ -200,12 +302,13 @@ export const useSystemStore = create<SystemState>()(
           calendarOpen: false,
           notificationCenterOpen: false,
           startMenuOpen: false,
+          windowSwitcherOpen: false,
           contextMenu: null,
         }),
 
       openContextMenu: (x, y, items) => {
-        const menuWidth = 224;
-        const menuHeight = items.length * 36 + 20;
+        const menuWidth = 232;
+        const menuHeight = items.length * 35 + 20;
         const clampedX = Math.min(x, window.innerWidth - menuWidth - 12);
         const clampedY = Math.min(y, window.innerHeight - menuHeight - 16);
         set({
@@ -217,6 +320,9 @@ export const useSystemStore = create<SystemState>()(
         });
       },
       closeContextMenu: () => set({ contextMenu: null }),
+
+      openCryptoPrompt: (cryptoPrompt) => set({ cryptoPrompt, contextMenu: null }),
+      closeCryptoPrompt: () => set({ cryptoPrompt: null }),
 
       notify: (title, message, type = 'info') => {
         const item: OsNotification = {
@@ -260,6 +366,49 @@ export const useSystemStore = create<SystemState>()(
         })),
       deleteNote: (id) =>
         set((s) => ({ notes: s.notes.filter((n) => n.id !== id) })),
+
+      addKanbanCard: (card) => {
+        const id = `kb-${Date.now()}-${Math.random().toString(36).slice(2, 5)}`;
+        const next: KanbanCard = {
+          ...card,
+          id,
+          createdAt: Date.now(),
+        };
+        set((s) => ({ kanbanCards: [next, ...s.kanbanCards] }));
+        return id;
+      },
+      updateKanbanCard: (id, patch) =>
+        set((s) => ({
+          kanbanCards: s.kanbanCards.map((c) => (c.id === id ? { ...c, ...patch } : c)),
+        })),
+      moveKanbanCard: (id, column) =>
+        set((s) => ({
+          kanbanCards: s.kanbanCards.map((c) => (c.id === id ? { ...c, column } : c)),
+        })),
+      deleteKanbanCard: (id) =>
+        set((s) => ({ kanbanCards: s.kanbanCards.filter((c) => c.id !== id) })),
+
+      updateWidgets: (patch) =>
+        set((s) => ({ widgets: { ...s.widgets, ...patch } })),
+
+      recordFileVersion: (path, content) =>
+        set((s) => {
+          const prev = s.fileVersions[path] ?? [];
+          if (prev[0] && prev[0].content === content) return s;
+          const entry: FileVersionEntry = {
+            id: `ver-${Date.now()}`,
+            savedAt: Date.now(),
+            size: new Blob([content]).size,
+            content,
+          };
+          return {
+            fileVersions: {
+              ...s.fileVersions,
+              [path]: [entry, ...prev].slice(0, 10),
+            },
+          };
+        }),
+      getFileVersions: (path) => get().fileVersions[path] ?? [],
     }),
     {
       name: 'aether-os-system-settings-v1',
@@ -272,8 +421,22 @@ export const useSystemStore = create<SystemState>()(
         soundEnabled: state.soundEnabled,
         username: state.username,
         lockPasscode: state.lockPasscode,
+        shellMode: state.shellMode,
         notes: state.notes,
+        kanbanCards: state.kanbanCards,
+        widgets: state.widgets,
+        fileVersions: state.fileVersions,
       }),
+      merge: (persistedState, currentState) => {
+        const p = (persistedState as Partial<SystemState>) || {};
+        return {
+          ...currentState,
+          ...p,
+          widgets: { ...DEFAULT_WIDGETS, ...(p.widgets || {}) },
+          kanbanCards: p.kanbanCards ?? DEFAULT_KANBAN,
+          fileVersions: p.fileVersions ?? {},
+        };
+      },
     }
   )
 );

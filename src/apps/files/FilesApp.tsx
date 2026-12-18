@@ -8,6 +8,8 @@ import {
   HardDrive,
   LayoutGrid,
   List as ListIcon,
+  Lock,
+  LockOpen,
   RotateCcw,
   Search,
   Trash2,
@@ -17,11 +19,15 @@ import React, { useEffect, useRef, useState } from 'react';
 import { VfsNodeGlyph } from '../../components/ui/OsIcons';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
+import { useWindowStore } from '../../os/store/useWindowStore';
 import type { VfsNode, WindowInstance } from '../../os/types';
 import {
   formatBytes,
+  getExtension,
   getParentPath,
   isAudioOrVideoNode,
+  isDataOrPdfNode,
+  isEncryptedNode,
   isImageNode,
   normalizePath,
 } from '../../os/vfs/pathUtils';
@@ -56,6 +62,9 @@ export function FilesApp({ win }: { win: WindowInstance }) {
   const getTotalUsedBytes = useVfsStore((s) => s.getTotalUsedBytes);
 
   const openContextMenu = useSystemStore((s) => s.openContextMenu);
+  const openCryptoPrompt = useSystemStore((s) => s.openCryptoPrompt);
+  const notify = useSystemStore((s) => s.notify);
+  const openApp = useWindowStore((s) => s.openApp);
 
   const [currentDir, setCurrentDir] = useState<string>(
     win.payload?.initialDir ? normalizePath(win.payload.initialDir) : '/Desktop'
@@ -147,7 +156,34 @@ export function FilesApp({ win }: { win: WindowInstance }) {
   const breadcrumbParts = currentDir === '/' ? [''] : currentDir.split('/');
 
   return (
-    <div style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0 }}>
+    <div
+      tabIndex={0}
+      style={{ display: 'flex', flexDirection: 'column', flex: 1, minHeight: 0, outline: 'none' }}
+      onKeyDown={(e) => {
+        if ((e.target as HTMLElement).tagName === 'INPUT') return;
+        const mod = e.metaKey || e.ctrlKey;
+        if (mod && e.key.toLowerCase() === 'c' && selectedPath) {
+          e.preventDefault();
+          setClipboard('copy', [selectedPath]);
+          notify('복사됨', '선택한 항목이 클립보드에 복사되었습니다.', 'info');
+        } else if (mod && e.key.toLowerCase() === 'x' && selectedPath) {
+          e.preventDefault();
+          setClipboard('cut', [selectedPath]);
+          notify('잘라내기', '원하는 폴더에서 붙여넣기(Ctrl+V) 하세요.', 'info');
+        } else if (mod && e.key.toLowerCase() === 'v' && currentDir !== '/Trash') {
+          e.preventDefault();
+          void pasteClipboard(currentDir);
+        } else if (e.key === 'F2' && selectedNode && currentDir !== '/Trash') {
+          e.preventDefault();
+          setRenamingPath(selectedNode.path);
+          setRenameDraft(selectedNode.name);
+        } else if (e.key === 'Delete' && selectedPath) {
+          e.preventDefault();
+          void trashNode(selectedPath);
+          setSelectedPath(null);
+        }
+      }}
+    >
       {/* Top Explorer Toolbar */}
       <div className="app-toolbar">
         <div style={{ display: 'flex', alignItems: 'center', gap: 5, minWidth: 0, flex: 1 }}>
@@ -501,12 +537,43 @@ export function FilesApp({ win }: { win: WindowInstance }) {
                           : [
                               {
                                 id: 'open',
-                                label: '열기',
+                                label: isEncryptedNode(item) ? '복호화 잠금 해제...' : '열기',
                                 onClick: () => handleActivateItem(item),
                               },
+                              ...(item.type === 'file' &&
+                              !isEncryptedNode(item) &&
+                              (isDataOrPdfNode(item) || getExtension(item.name) === 'json')
+                                ? [
+                                    {
+                                      id: 'open-viewer',
+                                      label: '데이터 & PDF 뷰어로 열기',
+                                      onClick: () =>
+                                        openApp(
+                                          'viewer',
+                                          { filePath: item.path },
+                                          `데이터 & PDF 뷰어 — ${item.name}`
+                                        ),
+                                    },
+                                  ]
+                                : []),
+                              ...(item.type === 'file' && !isEncryptedNode(item) && isImageNode(item)
+                                ? [
+                                    {
+                                      id: 'open-whiteboard',
+                                      label: '화이트보드에서 스케치 편집',
+                                      onClick: () =>
+                                        openApp(
+                                          'whiteboard',
+                                          { filePath: item.path },
+                                          `화이트보드 — ${item.name}`
+                                        ),
+                                    },
+                                  ]
+                                : []),
                               {
                                 id: 'rename',
                                 label: '이름 바꾸기',
+                                shortcut: 'F2',
                                 onClick: () => {
                                   setRenamingPath(item.path);
                                   setRenameDraft(item.name);
@@ -515,18 +582,36 @@ export function FilesApp({ win }: { win: WindowInstance }) {
                               {
                                 id: 'copy',
                                 label: '복사',
+                                shortcut: 'Ctrl+C',
                                 dividerBefore: true,
                                 onClick: () => setClipboard('copy', [item.path]),
                               },
                               {
                                 id: 'cut',
                                 label: '잘라내기',
+                                shortcut: 'Ctrl+X',
                                 onClick: () => setClipboard('cut', [item.path]),
                               },
+                              ...(item.type === 'file'
+                                ? [
+                                    {
+                                      id: 'crypto',
+                                      label: isEncryptedNode(item)
+                                        ? 'AES-256 잠금 해제'
+                                        : 'AES-256 암호화 잠금 (.enc)',
+                                      dividerBefore: true,
+                                      onClick: () =>
+                                        openCryptoPrompt({
+                                          mode: isEncryptedNode(item) ? 'decrypt' : 'encrypt',
+                                          targetPath: item.path,
+                                        }),
+                                    },
+                                  ]
+                                : []),
                               {
                                 id: 'zip',
                                 label: item.name.endsWith('.zip') ? '여기에 압축 해제' : 'ZIP으로 압축',
-                                dividerBefore: true,
+                                dividerBefore: item.type === 'folder',
                                 onClick: () =>
                                   item.name.endsWith('.zip')
                                     ? void extractZipNode(item.path)
@@ -544,6 +629,7 @@ export function FilesApp({ win }: { win: WindowInstance }) {
                               {
                                 id: 'trash',
                                 label: '휴지통으로 이동',
+                                shortcut: 'Del',
                                 danger: true,
                                 dividerBefore: true,
                                 onClick: () => void trashNode(item.path),
@@ -723,9 +809,29 @@ export function FilesApp({ win }: { win: WindowInstance }) {
               />
             )}
 
+            {isEncryptedNode(selectedNode) && (
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 8,
+                  background: 'rgba(251, 191, 36, 0.12)',
+                  border: '1px solid rgba(251, 191, 36, 0.32)',
+                  fontSize: 11.5,
+                  color: '#fbbf24',
+                  lineHeight: 1.5,
+                }}
+              >
+                <strong>AES-256-GCM 보호됨</strong>
+                <br />
+                비밀번호를 입력해야 내용을 열람하거나 복원할 수 있습니다.
+              </div>
+            )}
+
             {selectedNode.type === 'file' &&
+              !isEncryptedNode(selectedNode) &&
               !isImageNode(selectedNode) &&
               !isAudioOrVideoNode(selectedNode) &&
+              selectedNode.mimeType !== 'application/pdf' &&
               !selectedNode.name.endsWith('.zip') && (
                 <pre
                   style={{
@@ -763,8 +869,27 @@ export function FilesApp({ win }: { win: WindowInstance }) {
                     className="os-btn os-btn-primary"
                     onClick={() => handleActivateItem(selectedNode)}
                   >
-                    <span>열기</span>
+                    {isEncryptedNode(selectedNode) ? (
+                      <>
+                        <LockOpen size={13} />
+                        <span>잠금 해제</span>
+                      </>
+                    ) : (
+                      <span>열기</span>
+                    )}
                   </button>
+                  {selectedNode.type === 'file' && !isEncryptedNode(selectedNode) && (
+                    <button
+                      type="button"
+                      className="os-btn"
+                      onClick={() =>
+                        openCryptoPrompt({ mode: 'encrypt', targetPath: selectedNode.path })
+                      }
+                    >
+                      <Lock size={13} />
+                      <span>AES 암호화 잠금</span>
+                    </button>
+                  )}
                   {selectedNode.type === 'file' && (
                     <button
                       type="button"

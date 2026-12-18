@@ -19,6 +19,9 @@ export type AppId =
   | 'files'
   | 'editor'
   | 'terminal'
+  | 'viewer'
+  | 'kanban'
+  | 'whiteboard'
   | 'media'
   | 'notes'
   | 'calculator'
@@ -60,6 +63,7 @@ export interface WindowInstance {
 export type ThemeMode = 'dark' | 'light';
 export type AccentName = 'ocean' | 'emerald' | 'amber' | 'coral' | 'slate';
 export type DockSize = 'compact' | 'normal' | 'large';
+export type ShellModePreference = 'auto' | 'desktop' | 'mobile';
 
 export interface ContextMenuItem {
   id: string;
@@ -93,4 +97,39 @@ export interface StickyNoteItem {
   tone: 'sand' | 'sky' | 'mint' | 'rose';
   todos: { id: string; text: string; done: boolean }[];
   updatedAt: number;
+}
+
+export type KanbanColumnId = 'todo' | 'in_progress' | 'review' | 'done';
+export type KanbanPriority = 'low' | 'medium' | 'high';
+
+export interface KanbanCard {
+  id: string;
+  column: KanbanColumnId;
+  title: string;
+  description: string;
+  priority: KanbanPriority;
+  tag: string;
+  dueDate?: string;
+  createdAt: number;
+}
+
+export interface DesktopWidgetsConfig {
+  showClock: boolean;
+  showPomodoro: boolean;
+  showTodo: boolean;
+  clockPos: { x: number; y: number };
+  pomodoroPos: { x: number; y: number };
+  todoPos: { x: number; y: number };
+}
+
+export interface FileVersionEntry {
+  id: string;
+  savedAt: number;
+  size: number;
+  content: string;
+}
+
+export interface CryptoPromptState {
+  mode: 'encrypt' | 'decrypt';
+  targetPath: string;
 }

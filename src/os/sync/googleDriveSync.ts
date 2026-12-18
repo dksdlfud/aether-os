@@ -17,7 +17,10 @@ interface GisTokenResponse {
 }
 
 interface GisTokenClient {
-  requestAccessToken: (overrideConfig?: { prompt?: '' | 'consent' | 'select_account' }) => void;
+  requestAccessToken: (overrideConfig?: {
+    prompt?: '' | 'none' | 'consent' | 'select_account';
+    hint?: string;
+  }) => void;
 }
 
 declare global {
@@ -28,6 +31,7 @@ declare global {
           initTokenClient: (config: {
             client_id: string;
             scope: string;
+            hint?: string;
             callback: (resp: GisTokenResponse) => void;
             error_callback?: (err: { type?: string; message?: string }) => void;
           }) => GisTokenClient;
@@ -79,7 +83,8 @@ export function loadGisScript(): Promise<void> {
 
 export async function requestDriveAccessToken(
   clientId: string,
-  prompt: '' | 'consent' | 'select_account' = ''
+  prompt: '' | 'none' | 'consent' | 'select_account' = '',
+  loginHint?: string | null
 ): Promise<{ accessToken: string; expiresIn: number }> {
   const trimmed = clientId.trim();
   if (!trimmed) {
@@ -93,29 +98,55 @@ export async function requestDriveAccessToken(
   }
 
   return new Promise((resolve, reject) => {
+    let settled = false;
+    const isSilent = prompt === '' || prompt === 'none';
+    const timer = isSilent
+      ? setTimeout(() => {
+          if (!settled) {
+            settled = true;
+            reject(new Error('자동 토큰 갱신 시간 초과'));
+          }
+        }, 8000)
+      : null;
+
+    const finish = (fn: () => void) => {
+      if (settled) return;
+      settled = true;
+      if (timer) clearTimeout(timer);
+      fn();
+    };
+
     const tokenClient = oauth2.initTokenClient({
       client_id: trimmed,
       scope: DRIVE_SCOPE,
+      hint: loginHint || undefined,
       callback: (resp) => {
-        if (resp.error || !resp.access_token) {
-          reject(new Error(resp.error_description || resp.error || 'Google 로그인에 실패했습니다.'));
-          return;
-        }
-        resolve({
-          accessToken: resp.access_token,
-          expiresIn: resp.expires_in ?? 3500,
+        finish(() => {
+          if (resp.error || !resp.access_token) {
+            reject(new Error(resp.error_description || resp.error || 'Google 로그인에 실패했습니다.'));
+            return;
+          }
+          resolve({
+            accessToken: resp.access_token,
+            expiresIn: resp.expires_in ?? 3500,
+          });
         });
       },
       error_callback: (err) => {
-        if (err.type === 'popup_closed') {
-          reject(new Error('Google 로그인 창이 닫혔습니다.'));
-        } else {
-          reject(new Error(err.message || 'Google 로그인 팝업이 차단되었습니다.'));
-        }
+        finish(() => {
+          if (err.type === 'popup_closed') {
+            reject(new Error('Google 로그인 창이 닫혔습니다.'));
+          } else {
+            reject(new Error(err.message || 'Google 로그인 팝업이 차단되었습니다.'));
+          }
+        });
       },
     });
 
-    tokenClient.requestAccessToken({ prompt });
+    tokenClient.requestAccessToken({
+      prompt,
+      hint: loginHint || undefined,
+    });
   });
 }
 

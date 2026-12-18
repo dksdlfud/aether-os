@@ -1,4 +1,6 @@
 import { create } from 'zustand';
+import { decryptVaultPayload, encryptVaultPayload } from '../crypto/aesVault';
+import { APP_DEFINITIONS } from '../registry/apps';
 import type { VfsNode } from '../types';
 import {
   buildZipFromNodes,
@@ -14,6 +16,7 @@ import {
   getBaseName,
   getParentPath,
   guessMimeType,
+  isEncryptedNode,
   joinPath,
   normalizePath,
 } from '../vfs/pathUtils';
@@ -59,6 +62,11 @@ interface VfsState {
   importFullBackupZip: (file: File) => Promise<void>;
   factoryResetVfs: () => Promise<void>;
   replaceAllNodes: (nodes: Record<string, VfsNode>) => Promise<void>;
+
+  updateDesktopPos: (path: string, pos: { x: number; y: number } | undefined) => Promise<void>;
+  resetDesktopPositions: () => Promise<void>;
+  encryptNodeWithPassword: (path: string, passphrase: string) => Promise<VfsNode | null>;
+  decryptNodeWithPassword: (path: string, passphrase: string) => Promise<VfsNode | null>;
 
   openNode: (nodeOrPath: VfsNode | string) => void;
   searchNodes: (query: string) => VfsNode[];
@@ -579,6 +587,97 @@ export const useVfsStore = create<VfsState>((set, get) => ({
     set({ nodes: saved, clipboard: null });
   },
 
+  updateDesktopPos: async (path, pos) => {
+    const norm = normalizePath(path);
+    const node = get().getNode(norm);
+    if (!node) return;
+    const updated: VfsNode = {
+      ...node,
+      desktopPos: pos,
+    };
+    await persistNodeToDb(updated);
+    set((s) => ({ nodes: { ...s.nodes, [updated.path]: updated } }));
+  },
+
+  resetDesktopPositions: async () => {
+    const desktopItems = get().listChildren('/Desktop');
+    const updatedMap = { ...get().nodes };
+    for (const item of desktopItems) {
+      if (item.desktopPos) {
+        const cleaned: VfsNode = { ...item, desktopPos: undefined };
+        updatedMap[cleaned.path] = cleaned;
+        await persistNodeToDb(cleaned);
+      }
+    }
+    set({ nodes: updatedMap });
+    useSystemStore
+      .getState()
+      .notify('아이콘 자동 정렬', '바탕화면 아이콘이 격자에 맞춰 깔끔하게 정렬되었습니다.', 'info');
+  },
+
+  encryptNodeWithPassword: async (path, passphrase) => {
+    const norm = normalizePath(path);
+    const node = get().getNode(norm);
+    if (!node || node.type !== 'file' || !node.parentPath) return null;
+    if (isEncryptedNode(node)) {
+      throw new Error('이미 암호화된 파일입니다.');
+    }
+
+    const cipherText = await encryptVaultPayload(
+      {
+        origName: node.name,
+        origMime: node.mimeType,
+        content: node.content ?? '',
+      },
+      passphrase
+    );
+
+    const encPath = get().getUniquePath(node.parentPath, `${node.name}.enc`);
+    const created = await get().writeFile(
+      encPath,
+      cipherText,
+      'application/x-aether-encrypted'
+    );
+    if (node.desktopPos) {
+      await get().updateDesktopPos(created.path, node.desktopPos);
+    }
+    await get().deletePermanently(node.path);
+
+    useSystemStore
+      .getState()
+      .notify(
+        'AES-256 암호화 완료',
+        `'${created.name}' 파일이 안전하게 잠겼습니다. (Drive 동기화 시에도 암호화 유지)`,
+        'success'
+      );
+    return get().getNode(created.path) ?? created;
+  },
+
+  decryptNodeWithPassword: async (path, passphrase) => {
+    const norm = normalizePath(path);
+    const node = get().getNode(norm);
+    if (!node || node.type !== 'file' || !node.parentPath || !node.content) {
+      throw new Error('암호화된 파일을 찾을 수 없습니다.');
+    }
+
+    const unlocked = await decryptVaultPayload(node.content, passphrase);
+    const restoredPath = get().getUniquePath(node.parentPath, unlocked.origName);
+    const restored = await get().writeFile(
+      restoredPath,
+      unlocked.content,
+      unlocked.origMime
+    );
+    if (node.desktopPos) {
+      await get().updateDesktopPos(restored.path, node.desktopPos);
+    }
+    await get().deletePermanently(node.path);
+
+    useSystemStore
+      .getState()
+      .notify('복호화 완료', `'${restored.name}' 파일의 잠금이 해제되었습니다.`, 'success');
+    return get().getNode(restored.path) ?? restored;
+  },
+
   openNode: (nodeOrPath) => {
     const node =
       typeof nodeOrPath === 'string' ? get().getNode(nodeOrPath) : nodeOrPath;
@@ -591,15 +690,24 @@ export const useVfsStore = create<VfsState>((set, get) => ({
       return;
     }
 
+    if (isEncryptedNode(node)) {
+      useSystemStore.getState().openCryptoPrompt({
+        mode: 'decrypt',
+        targetPath: node.path,
+      });
+      return;
+    }
+
     if (node.name.toLowerCase().endsWith('.zip')) {
       void get().extractZipNode(node.path);
       return;
     }
 
     const appId = getAssociatedApp(node);
+    const appTitle = APP_DEFINITIONS[appId].name;
     useWindowStore
       .getState()
-      .openApp(appId, { filePath: node.path }, `${appId === 'editor' ? 'CodePad' : '미디어'} — ${node.name}`);
+      .openApp(appId, { filePath: node.path }, `${appTitle} — ${node.name}`);
   },
 
   searchNodes: (query) => {

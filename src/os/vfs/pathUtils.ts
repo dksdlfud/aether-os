@@ -1,3 +1,4 @@
+import { isVaultContent } from '../crypto/aesVault';
 import type { AppId, VfsNode } from '../types';
 
 export function normalizePath(rawPath: string, cwd = '/'): string {
@@ -62,6 +63,14 @@ export function guessMimeType(filename: string): string {
       return 'application/javascript';
     case 'json':
       return 'application/json';
+    case 'csv':
+      return 'text/csv';
+    case 'tsv':
+      return 'text/tab-separated-values';
+    case 'pdf':
+      return 'application/pdf';
+    case 'enc':
+      return 'application/x-aether-encrypted';
     case 'html':
     case 'htm':
       return 'text/html';
@@ -94,21 +103,41 @@ export function guessMimeType(filename: string): string {
   }
 }
 
-export function isImageNode(node: VfsNode): boolean {
+export function isEncryptedNode(node: VfsNode): boolean {
   if (node.type !== 'file') return false;
+  return (
+    node.mimeType === 'application/x-aether-encrypted' ||
+    getExtension(node.name) === 'enc' ||
+    isVaultContent(node.content)
+  );
+}
+
+export function isImageNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
   if (node.mimeType.startsWith('image/')) return true;
   return ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(getExtension(node.name));
 }
 
 export function isAudioOrVideoNode(node: VfsNode): boolean {
-  if (node.type !== 'file') return false;
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
   if (node.mimeType.startsWith('audio/') || node.mimeType.startsWith('video/')) return true;
   return ['mp3', 'wav', 'ogg', 'mp4', 'webm'].includes(getExtension(node.name));
+}
+
+export function isDataOrPdfNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  const ext = getExtension(node.name);
+  return (
+    node.mimeType === 'application/pdf' ||
+    node.mimeType === 'text/csv' ||
+    ['pdf', 'csv', 'tsv'].includes(ext)
+  );
 }
 
 export function getAssociatedApp(node: VfsNode): AppId {
   if (node.type === 'folder') return 'files';
   if (isImageNode(node) || isAudioOrVideoNode(node)) return 'media';
+  if (isDataOrPdfNode(node)) return 'viewer';
   return 'editor';
 }
 

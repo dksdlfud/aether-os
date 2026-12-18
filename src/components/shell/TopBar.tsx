@@ -7,11 +7,14 @@ import {
   CloudOff,
   Command,
   HardDrive,
+  Keyboard,
+  Layers,
   Lock,
   Moon,
   RefreshCw,
   Search,
   SlidersHorizontal,
+  Smartphone,
   Sparkles,
   Sun,
   Volume2,
@@ -49,6 +52,11 @@ export function TopBar() {
   const setNotificationCenterOpen = useSystemStore((s) => s.setNotificationCenterOpen);
   const notifications = useSystemStore((s) => s.notifications);
   const clearNotifications = useSystemStore((s) => s.clearNotifications);
+  const widgets = useSystemStore((s) => s.widgets);
+  const updateWidgets = useSystemStore((s) => s.updateWidgets);
+  const setCheatSheetOpen = useSystemStore((s) => s.setCheatSheetOpen);
+  const setWindowSwitcherOpen = useSystemStore((s) => s.setWindowSwitcherOpen);
+  const setShellMode = useSystemStore((s) => s.setShellMode);
 
   const windows = useWindowStore((s) => s.windows);
   const activeWindowId = useWindowStore((s) => s.activeWindowId);
@@ -136,6 +144,28 @@ export function TopBar() {
             </kbd>
           </button>
 
+          {windows.length > 0 && (
+            <button
+              type="button"
+              id="btn-window-switcher"
+              className="topbar-btn"
+              title="열린 창 전환기 (Alt+`)"
+              onClick={() => setWindowSwitcherOpen(true)}
+            >
+              <Layers size={13.5} />
+            </button>
+          )}
+
+          <button
+            type="button"
+            id="btn-cheatsheet"
+            className="topbar-btn"
+            title="단축키 & 명령어 가이드 (F1)"
+            onClick={() => setCheatSheetOpen(true)}
+          >
+            <Keyboard size={13.5} />
+          </button>
+
           <button
             type="button"
             id="btn-drive-sync"
@@ -145,11 +175,13 @@ export function TopBar() {
                 ? 'Google Drive 실시간 동기화됨 (설정 열기)'
                 : driveStatus === 'syncing' || driveStatus === 'connecting'
                   ? 'Google Drive 동기화 중...'
-                  : driveStatus === 'expired'
-                    ? 'Google 로그인 만료됨 — 클릭하여 재연결'
-                    : driveStatus === 'error'
-                      ? 'Google Drive 동기화 오류 — 클릭하여 확인'
-                      : 'Google Drive 동기화 설정'
+                  : driveStatus === 'conflict'
+                    ? '동기화 충돌 감지됨 — 확인 필요'
+                    : driveStatus === 'expired'
+                      ? 'Google 로그인 만료됨 — 클릭하여 빠른 재연결'
+                      : driveStatus === 'error'
+                        ? 'Google Drive 동기화 오류 — 클릭하여 확인'
+                        : 'Google Drive 동기화 설정'
             }
             onClick={() => {
               if (driveStatus === 'expired' && driveClientId) {
@@ -170,6 +202,11 @@ export function TopBar() {
                 <span style={{ fontSize: 11.5, opacity: 0.9 }}>
                   {driveDirty ? '저장 대기' : '동기화됨'}
                 </span>
+              </>
+            ) : driveStatus === 'conflict' ? (
+              <>
+                <CloudAlert size={14} color="#fbbf24" />
+                <span style={{ fontSize: 11.5, color: '#fbbf24' }}>충돌 확인</span>
               </>
             ) : driveStatus === 'expired' ? (
               <>
@@ -354,6 +391,19 @@ export function TopBar() {
               className="os-btn"
               style={{ height: 38, justifyContent: 'flex-start', padding: '0 12px' }}
               onClick={() => {
+                setShellMode('mobile');
+                setControlCenterOpen(false);
+              }}
+            >
+              <Smartphone size={14} />
+              <span>모바일 모드</span>
+            </button>
+
+            <button
+              type="button"
+              className="os-btn"
+              style={{ height: 38, justifyContent: 'flex-start', padding: '0 12px' }}
+              onClick={() => {
                 openApp('settings');
                 setControlCenterOpen(false);
               }}
@@ -361,6 +411,42 @@ export function TopBar() {
               <HardDrive size={14} />
               <span>백업/설정</span>
             </button>
+          </div>
+
+          <div>
+            <div
+              style={{
+                fontSize: 11.5,
+                color: 'var(--text-secondary)',
+                marginBottom: 7,
+                fontWeight: 600,
+              }}
+            >
+              바탕화면 위젯 표시
+            </div>
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
+              <button
+                type="button"
+                className={`os-btn ${widgets.showClock ? 'os-btn-primary' : ''}`}
+                onClick={() => updateWidgets({ showClock: !widgets.showClock })}
+              >
+                시계
+              </button>
+              <button
+                type="button"
+                className={`os-btn ${widgets.showPomodoro ? 'os-btn-primary' : ''}`}
+                onClick={() => updateWidgets({ showPomodoro: !widgets.showPomodoro })}
+              >
+                뽀모도로
+              </button>
+              <button
+                type="button"
+                className={`os-btn ${widgets.showTodo ? 'os-btn-primary' : ''}`}
+                onClick={() => updateWidgets({ showTodo: !widgets.showTodo })}
+              >
+                할 일
+              </button>
+            </div>
           </div>
 
           <div>

@@ -1,6 +1,11 @@
 import { openDB, type DBSchema, type IDBPDatabase } from 'idb';
 import JSZip from 'jszip';
-import type { VfsNode } from '../types';
+import type {
+  DesktopWidgetsConfig,
+  KanbanCard,
+  ShellModePreference,
+  VfsNode,
+} from '../types';
 import { generateAmbientWavDataUrl } from './audioSynth';
 import { getBaseName, getParentPath, guessMimeType, joinPath, normalizePath } from './pathUtils';
 
@@ -171,6 +176,13 @@ console.log(greetUser());
 </html>
 `;
 
+  const sampleCsv = `항목,카테고리,예산(원),실제지출(원),상태
+클라우드 도메인 유지,인프라,22000,22000,완료
+기계식 키보드 스위치,장비,65000,58000,완료
+기술 서적 구독,자기계발,45000,45000,진행중
+모니터 암 업그레이드,장비,89000,0,예정
+홈카페 원두 구매,생활,32000,29500,완료`;
+
   const ambientChord1 = generateAmbientWavDataUrl([261.63, 329.63, 392.0, 523.25], 4.5);
   const ambientChord2 = generateAmbientWavDataUrl([220.0, 293.66, 369.99, 440.0], 4.5);
 
@@ -188,6 +200,7 @@ console.log(greetUser());
     makeFile('/Desktop/demo-script.js', demoJs, now, 'application/javascript'),
 
     makeFile('/Documents/워크스페이스 로드맵.md', roadmapMd, now, 'text/markdown'),
+    makeFile('/Documents/예산-및-지출내역.csv', sampleCsv, now, 'text/csv'),
     makeFile('/Documents/system-config.json', sysJson, now, 'application/json'),
     makeFile('/Documents/preview-card.html', sampleHtml, now, 'text/html'),
 
@@ -272,6 +285,9 @@ export interface SyncSnapshotSettings {
     todos: { id: string; text: string; done: boolean }[];
     updatedAt: number;
   }[];
+  kanbanCards?: KanbanCard[];
+  widgets?: DesktopWidgetsConfig;
+  shellMode?: ShellModePreference;
 }
 
 export interface SyncSnapshotPayload {

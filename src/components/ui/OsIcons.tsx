@@ -4,18 +4,28 @@ import {
   FileArchive,
   FileCode2,
   FileJson,
+  FileSpreadsheet,
   FileText,
   Folder,
   Image as ImageIcon,
+  Kanban,
+  Lock,
   Music,
+  PenTool,
   Settings,
   StickyNote,
+  Table2,
   Terminal,
   Trash2,
 } from 'lucide-react';
 import { APP_DEFINITIONS } from '../../os/registry/apps';
 import type { AppId, VfsNode } from '../../os/types';
-import { getExtension, isAudioOrVideoNode, isImageNode } from '../../os/vfs/pathUtils';
+import {
+  getExtension,
+  isAudioOrVideoNode,
+  isEncryptedNode,
+  isImageNode,
+} from '../../os/vfs/pathUtils';
 
 export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: number }) {
   const def = APP_DEFINITIONS[appId];
@@ -29,6 +39,12 @@ export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: num
         return <Code2 size={iconSize} strokeWidth={2} />;
       case 'terminal':
         return <Terminal size={iconSize} strokeWidth={2.2} />;
+      case 'kanban':
+        return <Kanban size={iconSize} strokeWidth={2} />;
+      case 'viewer':
+        return <Table2 size={iconSize} strokeWidth={2} />;
+      case 'whiteboard':
+        return <PenTool size={iconSize} strokeWidth={2} />;
       case 'media':
         return <ImageIcon size={iconSize} strokeWidth={2} />;
       case 'notes':
@@ -88,6 +104,22 @@ export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number
     );
   }
 
+  if (isEncryptedNode(node)) {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(145deg, #0f172a, #1e293b)',
+          border: '1px solid rgba(251, 191, 36, 0.45)',
+        }}
+      >
+        <Lock size={Math.round(size * 0.5)} color="#fbbf24" />
+      </span>
+    );
+  }
+
   if (isImageNode(node) && node.content) {
     return (
       <span
@@ -137,6 +169,36 @@ export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number
         }}
       >
         <FileArchive size={Math.round(size * 0.52)} />
+      </span>
+    );
+  }
+
+  if (ext === 'csv' || ext === 'tsv') {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(145deg, #059669, #065f46)',
+        }}
+      >
+        <FileSpreadsheet size={Math.round(size * 0.52)} />
+      </span>
+    );
+  }
+
+  if (ext === 'pdf') {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(145deg, #e11d48, #9f1239)',
+        }}
+      >
+        <FileText size={Math.round(size * 0.52)} />
       </span>
     );
   }

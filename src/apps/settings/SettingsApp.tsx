@@ -193,7 +193,7 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
                 ))}
               </div>
 
-              <div style={{ display: 'flex', gap: 10 }}>
+              <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
                 <button
                   type="button"
                   className={`os-btn ${sys.glassBlur ? 'os-btn-primary' : ''}`}
@@ -208,6 +208,57 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
                 >
                   시스템 효과음: {sys.soundEnabled ? '켜짐' : '꺼짐'}
                 </button>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>바탕화면 위젯</div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                <button
+                  type="button"
+                  className={`os-btn ${sys.widgets.showClock ? 'os-btn-primary' : ''}`}
+                  onClick={() => sys.updateWidgets({ showClock: !sys.widgets.showClock })}
+                >
+                  시스템 시계 위젯
+                </button>
+                <button
+                  type="button"
+                  className={`os-btn ${sys.widgets.showPomodoro ? 'os-btn-primary' : ''}`}
+                  onClick={() => sys.updateWidgets({ showPomodoro: !sys.widgets.showPomodoro })}
+                >
+                  뽀모도로 집중 타이머
+                </button>
+                <button
+                  type="button"
+                  className={`os-btn ${sys.widgets.showTodo ? 'os-btn-primary' : ''}`}
+                  onClick={() => sys.updateWidgets({ showTodo: !sys.widgets.showTodo })}
+                >
+                  오늘의 빠른 할 일
+                </button>
+              </div>
+            </div>
+
+            <div>
+              <div style={{ fontSize: 13, fontWeight: 700, marginBottom: 10 }}>
+                기기별 화면 레이아웃 모드 (모바일 반응형 지원)
+              </div>
+              <div style={{ display: 'flex', flexWrap: 'wrap', gap: 8 }}>
+                {(
+                  [
+                    ['auto', '자동 감지 (768px 미만 모바일 전환)'],
+                    ['desktop', '항상 데스크톱 창 모드'],
+                    ['mobile', '항상 모바일/태블릿 런처 모드'],
+                  ] as const
+                ).map(([modeKey, label]) => (
+                  <button
+                    key={modeKey}
+                    type="button"
+                    className={`os-btn ${sys.shellMode === modeKey ? 'os-btn-primary' : ''}`}
+                    onClick={() => sys.setShellMode(modeKey)}
+                  >
+                    {label}
+                  </button>
+                ))}
               </div>
             </div>
           </>

@@ -8,7 +8,9 @@ import {
   Columns2,
   FilePlus2,
   FolderTree,
+  History,
   Play,
+  RotateCcw,
   Save,
   X,
 } from 'lucide-react';
@@ -17,7 +19,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import type { WindowInstance } from '../../os/types';
-import { getExtension } from '../../os/vfs/pathUtils';
+import { formatBytes, getExtension, isEncryptedNode } from '../../os/vfs/pathUtils';
 
 interface EditorTab {
   path: string;
@@ -26,28 +28,57 @@ interface EditorTab {
   dirty: boolean;
 }
 
+const CODEPAD_SESSION_KEY = 'aether-os-codepad-tabs-v1';
+
+function loadSavedTabs(): { tabs: EditorTab[]; activePath: string | null } {
+  try {
+    const raw = localStorage.getItem(CODEPAD_SESSION_KEY);
+    if (!raw) return { tabs: [], activePath: null };
+    const parsed = JSON.parse(raw) as { tabs?: EditorTab[]; activePath?: string | null };
+    if (!Array.isArray(parsed.tabs)) return { tabs: [], activePath: null };
+    return { tabs: parsed.tabs, activePath: parsed.activePath ?? null };
+  } catch {
+    return { tabs: [], activePath: null };
+  }
+}
+
 export function CodePadApp({ win }: { win: WindowInstance }) {
   const theme = useSystemStore((s) => s.theme);
   const notify = useSystemStore((s) => s.notify);
+  const recordFileVersion = useSystemStore((s) => s.recordFileVersion);
+  const fileVersionsMap = useSystemStore((s) => s.fileVersions);
 
   const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const createFile = useVfsStore((s) => s.createFile);
 
-  const [tabs, setTabs] = useState<EditorTab[]>([]);
-  const [activePath, setActivePath] = useState<string | null>(null);
+  const [tabs, setTabs] = useState<EditorTab[]>(() => loadSavedTabs().tabs);
+  const [activePath, setActivePath] = useState<string | null>(() => loadSavedTabs().activePath);
   const [showSidebar, setShowSidebar] = useState(() => win.width >= 720);
   const [showPreview, setShowPreview] = useState(true);
+  const [showHistory, setShowHistory] = useState(false);
   const [jsOutput, setJsOutput] = useState<string[] | null>(null);
 
   useEffect(() => {
     setShowSidebar(win.width >= 720);
   }, [win.width]);
 
+  // Persist open tabs & drafts across browser refreshes
+  useEffect(() => {
+    try {
+      localStorage.setItem(
+        CODEPAD_SESSION_KEY,
+        JSON.stringify({ tabs, activePath })
+      );
+    } catch {
+      // Ignore storage quota warnings
+    }
+  }, [tabs, activePath]);
+
   const openFileIntoTab = (filePath: string) => {
     const node = getNode(filePath);
-    if (!node || node.type !== 'file') return;
+    if (!node || node.type !== 'file' || isEncryptedNode(node)) return;
     setTabs((prev) => {
       if (prev.some((t) => t.path === node.path)) return prev;
       return [
@@ -78,6 +109,7 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
 
   const activeTab = tabs.find((t) => t.path === activePath) ?? null;
   const activeExt = activeTab ? getExtension(activeTab.name) : '';
+  const activeVersions = activeTab ? fileVersionsMap[activeTab.path] ?? [] : [];
 
   const extensions = useMemo(() => {
     switch (activeExt) {
@@ -102,11 +134,16 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
 
   const saveActiveTab = async () => {
     if (!activeTab) return;
+    const prevNode = getNode(activeTab.path);
+    if (prevNode?.content !== undefined && activeVersions.length === 0) {
+      recordFileVersion(activeTab.path, prevNode.content);
+    }
     await writeFile(activeTab.path, activeTab.draft);
+    recordFileVersion(activeTab.path, activeTab.draft);
     setTabs((prev) =>
       prev.map((t) => (t.path === activeTab.path ? { ...t, dirty: false } : t))
     );
-    notify('저장 완료', `'${activeTab.name}' 파일이 VFS에 저장되었습니다.`, 'success');
+    notify('저장 및 버전 기록 완료', `'${activeTab.name}' 파일이 VFS와 히스토리에 저장되었습니다.`, 'success');
   };
 
   const handleRunJs = () => {
@@ -145,9 +182,11 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
           (n) =>
             n.type === 'file' &&
             !n.path.startsWith('/Trash/') &&
+            !isEncryptedNode(n) &&
             !n.mimeType.startsWith('image/') &&
             !n.mimeType.startsWith('audio/') &&
             !n.mimeType.startsWith('video/') &&
+            n.mimeType !== 'application/pdf' &&
             !n.name.endsWith('.zip')
         )
         .sort((a, b) => a.path.localeCompare(b.path, 'ko')),
@@ -229,6 +268,17 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
             >
               <Columns2 size={13.5} />
               <span>실시간 프리뷰</span>
+            </button>
+          )}
+          {activeTab && (
+            <button
+              type="button"
+              className={`os-btn ${showHistory ? 'os-btn-primary' : ''}`}
+              onClick={() => setShowHistory(!showHistory)}
+              title="문서 저장 버전 히스토리"
+            >
+              <History size={13.5} />
+              <span>히스토리 ({activeVersions.length})</span>
             </button>
           )}
         </div>
@@ -330,7 +380,7 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
             </div>
           )}
 
-          {/* CodeMirror + Split Preview */}
+          {/* CodeMirror + Split Preview + Version History */}
           {activeTab ? (
             <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
               <div style={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
@@ -374,6 +424,74 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
                     />
                   )}
                 </div>
+              )}
+
+              {showHistory && (
+                <aside
+                  style={{
+                    width: 224,
+                    minWidth: 210,
+                    borderLeft: '1px solid var(--border-subtle)',
+                    background: 'var(--surface-sidebar)',
+                    padding: 12,
+                    display: 'flex',
+                    flexDirection: 'column',
+                    gap: 8,
+                    overflowY: 'auto',
+                  }}
+                >
+                  <div style={{ fontSize: 12, fontWeight: 700 }}>
+                    버전 히스토리 (최근 10개)
+                  </div>
+                  {activeVersions.length === 0 ? (
+                    <div style={{ fontSize: 11.5, color: 'var(--text-muted)', lineHeight: 1.5 }}>
+                      아직 저장된 버전 스냅샷이 없습니다. <code>⌘S / Ctrl+S</code>로 저장할 때마다 자동 기록됩니다.
+                    </div>
+                  ) : (
+                    activeVersions.map((ver, idx) => (
+                      <div
+                        key={ver.id}
+                        style={{
+                          padding: 9,
+                          borderRadius: 8,
+                          background: 'var(--surface-panel)',
+                          border: '1px solid var(--border-subtle)',
+                          display: 'flex',
+                          flexDirection: 'column',
+                          gap: 5,
+                        }}
+                      >
+                        <div style={{ display: 'flex', justifyContent: 'space-between', fontSize: 11.5 }}>
+                          <span style={{ fontWeight: 700 }}>
+                            {idx === 0 ? '최신 저장본' : `버전 #${activeVersions.length - idx}`}
+                          </span>
+                          <span style={{ color: 'var(--text-muted)' }}>{formatBytes(ver.size)}</span>
+                        </div>
+                        <div style={{ fontSize: 11, color: 'var(--text-secondary)' }}>
+                          {new Date(ver.savedAt).toLocaleString('ko-KR')}
+                        </div>
+                        <button
+                          type="button"
+                          className="os-btn"
+                          style={{ height: 25, fontSize: 11 }}
+                          onClick={() => {
+                            setTabs((prev) =>
+                              prev.map((t) =>
+                                t.path === activeTab.path
+                                  ? { ...t, draft: ver.content, dirty: true }
+                                  : t
+                              )
+                            );
+                            notify('버전 불러옴', '에디터에 이전 버전이 복원되었습니다. 저장(⌘S)을 누르면 확정됩니다.', 'info');
+                          }}
+                        >
+                          <RotateCcw size={11.5} />
+                          <span>이 버전으로 복원</span>
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </aside>
               )}
             </div>
           ) : (
