@@ -1,9 +1,4 @@
-import { css } from '@codemirror/lang-css';
-import { html } from '@codemirror/lang-html';
-import { javascript } from '@codemirror/lang-javascript';
-import { json } from '@codemirror/lang-json';
-import { markdown } from '@codemirror/lang-markdown';
-import CodeMirror from '@uiw/react-codemirror';
+import Editor from '@monaco-editor/react';
 import {
   Columns2,
   FilePlus2,
@@ -111,24 +106,34 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
   const activeExt = activeTab ? getExtension(activeTab.name) : '';
   const activeVersions = activeTab ? fileVersionsMap[activeTab.path] ?? [] : [];
 
-  const extensions = useMemo(() => {
+  const monacoLanguage = useMemo(() => {
     switch (activeExt) {
-      case 'js':
-      case 'jsx':
       case 'ts':
       case 'tsx':
-        return [javascript({ jsx: true, typescript: true })];
+        return 'typescript';
+      case 'js':
+      case 'jsx':
+      case 'mjs':
+        return 'javascript';
       case 'html':
       case 'htm':
-        return [html()];
+        return 'html';
       case 'css':
-        return [css()];
+        return 'css';
       case 'json':
-        return [json()];
+        return 'json';
+      case 'sql':
+        return 'sql';
+      case 'py':
+        return 'python';
+      case 'xml':
+      case 'svg':
+        return 'xml';
       case 'md':
       case 'markdown':
+        return 'markdown';
       default:
-        return [markdown()];
+        return 'plaintext';
     }
   }, [activeExt]);
 
@@ -195,6 +200,9 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
             !n.name.toLowerCase().endsWith('.swf') &&
             !n.name.toLowerCase().endsWith('.excalidraw') &&
             !n.name.toLowerCase().endsWith('.bnote') &&
+            !n.name.toLowerCase().endsWith('.db') &&
+            !n.name.toLowerCase().endsWith('.sqlite') &&
+            !n.name.toLowerCase().endsWith('.sqlite3') &&
             !n.name.endsWith('.zip')
         )
         .sort((a, b) => a.path.localeCompare(b.path, 'ko')),
@@ -388,20 +396,31 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
             </div>
           )}
 
-          {/* CodeMirror + Split Preview + Version History */}
+          {/* Monaco Editor (VS Code) + Split Preview + Version History */}
           {activeTab ? (
             <div style={{ flex: 1, display: 'flex', minHeight: 0, overflow: 'hidden' }}>
-              <div style={{ flex: 1, minWidth: 0, overflow: 'auto' }}>
-                <CodeMirror
-                  value={activeTab.draft}
+              <div style={{ flex: 1, minWidth: 0, overflow: 'hidden' }}>
+                <Editor
                   height="100%"
-                  theme={theme === 'dark' ? 'dark' : 'light'}
-                  extensions={extensions}
-                  style={{ height: '100%', fontSize: '13.5px' }}
+                  path={activeTab.path}
+                  language={monacoLanguage}
+                  theme={theme === 'dark' ? 'vs-dark' : 'light'}
+                  value={activeTab.draft}
+                  options={{
+                    fontSize: 13.5,
+                    minimap: { enabled: true },
+                    wordWrap: 'on',
+                    automaticLayout: true,
+                    smoothScrolling: true,
+                    tabSize: 2,
+                    padding: { top: 10, bottom: 10 },
+                    scrollBeyondLastLine: false,
+                  }}
                   onChange={(val) => {
+                    const nextVal = val ?? '';
                     setTabs((prev) =>
                       prev.map((t) =>
-                        t.path === activeTab.path ? { ...t, draft: val, dirty: true } : t
+                        t.path === activeTab.path ? { ...t, draft: nextVal, dirty: true } : t
                       )
                     );
                   }}

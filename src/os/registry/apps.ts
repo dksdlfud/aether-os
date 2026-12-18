@@ -12,7 +12,7 @@ export const APP_CATEGORIES: AppCategory[] = [
   { id: 'office', label: '문서 & 오피스', description: '한글 · 워드 · 엑셀 · 파워포인트 · 코드 · PDF' },
   { id: 'productivity', label: '생산성 & 일정', description: 'BlockNote · 캘린더 · 칸반 · 노트 · 계산기' },
   { id: 'creative', label: '창작 & 미디어', description: 'Excalidraw · 포토 · 화이트보드 · 변환기 · 플래시' },
-  { id: 'system', label: '시스템 & 도구', description: '탐색기 · 터미널 · 설정' },
+  { id: 'system', label: '시스템 & 도구', description: '탐색기 · 터미널 · SQLite · CyberChef · 설정' },
 ];
 
 export interface AppDefinition {
@@ -107,7 +107,7 @@ export const APP_DEFINITIONS: Record<AppId, AppDefinition> = {
     id: 'editor',
     name: 'CodePad',
     shortName: 'CodePad',
-    subtitle: '코드·마크다운 & 버전 히스토리',
+    subtitle: 'VS Code (Monaco) 엔진 · 미리보기 & 버전 히스토리',
     category: 'office',
     defaultWidth: 940,
     defaultHeight: 610,
@@ -299,6 +299,34 @@ export const APP_DEFINITIONS: Record<AppId, AppDefinition> = {
     accentFg: '#fde68a',
     singleton: true,
   },
+  sqlite: {
+    id: 'sqlite',
+    name: 'SQLite Studio',
+    shortName: 'SQLite',
+    subtitle: 'WASM SQLite DB 열람 · SQL 쿼리 · CSV 내보내기',
+    category: 'system',
+    defaultWidth: 980,
+    defaultHeight: 620,
+    minWidth: 600,
+    minHeight: 400,
+    accentBg: '#0f3d56',
+    accentFg: '#7dd3fc',
+    singleton: true,
+  },
+  cyberchef: {
+    id: 'cyberchef',
+    name: 'CyberChef',
+    shortName: 'CyberChef',
+    subtitle: 'Base64 · Hash · JWT · AES · Regex 개발자 만능 도구',
+    category: 'system',
+    defaultWidth: 1120,
+    defaultHeight: 680,
+    minWidth: 640,
+    minHeight: 420,
+    accentBg: '#1e293b',
+    accentFg: '#86efac',
+    singleton: true,
+  },
   settings: {
     id: 'settings',
     name: '시스템 설정',
@@ -335,6 +363,8 @@ export const ALL_APPS: AppId[] = [
   'ruffle',
   'files',
   'terminal',
+  'sqlite',
+  'cyberchef',
   'settings',
 ];
 

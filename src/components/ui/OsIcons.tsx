@@ -3,6 +3,7 @@ import {
   Calculator,
   Calendar,
   Code2,
+  Database,
   FileArchive,
   FileCode2,
   FileJson,
@@ -19,6 +20,7 @@ import {
   PenTool,
   Settings,
   Shapes,
+  ShieldCheck,
   StickyNote,
   Table2,
   Terminal,
@@ -36,6 +38,7 @@ import {
   isHwpNode,
   isImageNode,
   isPptxNode,
+  isSqliteNode,
   isSwfNode,
   isXlsxNode,
 } from '../../os/vfs/pathUtils';
@@ -108,6 +111,10 @@ export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: num
         return <StickyNote size={iconSize} strokeWidth={2} />;
       case 'calculator':
         return <Calculator size={iconSize} strokeWidth={2} />;
+      case 'sqlite':
+        return <Database size={iconSize} strokeWidth={2} />;
+      case 'cyberchef':
+        return <ShieldCheck size={iconSize} strokeWidth={2} />;
       case 'settings':
         return <Settings size={iconSize} strokeWidth={2} />;
     }
@@ -239,6 +246,14 @@ export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number
     return (
       <span className="app-squircle" style={{ width: size, height: size, background: '#78350f', color: '#fde68a' }}>
         <Gamepad2 size={Math.round(size * 0.5)} />
+      </span>
+    );
+  }
+
+  if (isSqliteNode(node)) {
+    return (
+      <span className="app-squircle" style={{ width: size, height: size, background: '#0f3d56', color: '#7dd3fc' }}>
+        <Database size={Math.round(size * 0.5)} />
       </span>
     );
   }

@@ -36,6 +36,8 @@ const BlockNoteApp = lazy(() => import('./apps/blocknote/BlockNoteApp'));
 const CalendarApp = lazy(() => import('./apps/calendar/CalendarApp'));
 const MediaConverterApp = lazy(() => import('./apps/ffmpeg/MediaConverterApp'));
 const RuffleApp = lazy(() => import('./apps/ruffle/RuffleApp'));
+const SqliteStudioApp = lazy(() => import('./apps/sqlite/SqliteStudioApp'));
+const CyberChefApp = lazy(() => import('./apps/cyberchef/CyberChefApp'));
 
 class OfficeErrorBoundary extends Component<
   { label: string; children: ReactNode },
@@ -170,6 +172,18 @@ function renderWindowContent(win: WindowInstance) {
       return (
         <OfficeErrorBoundary label="Ruffle 플래시">
           <RuffleApp win={win} />
+        </OfficeErrorBoundary>
+      );
+    case 'sqlite':
+      return (
+        <OfficeErrorBoundary label="SQLite Studio">
+          <SqliteStudioApp win={win} />
+        </OfficeErrorBoundary>
+      );
+    case 'cyberchef':
+      return (
+        <OfficeErrorBoundary label="CyberChef">
+          <CyberChefApp />
         </OfficeErrorBoundary>
       );
     case 'editor':

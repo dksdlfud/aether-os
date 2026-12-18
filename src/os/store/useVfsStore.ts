@@ -442,13 +442,17 @@ export const useVfsStore = create<VfsState>((set, get) => ({
         mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
         mime === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
         mime === 'application/x-shockwave-flash' ||
+        mime === 'application/x-sqlite3' ||
         lowerName.endsWith('.hwp') ||
         lowerName.endsWith('.hwpx') ||
         lowerName.endsWith('.hml') ||
         lowerName.endsWith('.docx') ||
         lowerName.endsWith('.xlsx') ||
         lowerName.endsWith('.pptx') ||
-        lowerName.endsWith('.swf');
+        lowerName.endsWith('.swf') ||
+        lowerName.endsWith('.sqlite') ||
+        lowerName.endsWith('.sqlite3') ||
+        lowerName.endsWith('.db');
 
       const content = isBinary ? await readFileAsDataUrl(file) : await file.text();
       await get().writeFile(destPath, content, mime);

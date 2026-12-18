@@ -87,6 +87,10 @@ export function guessMimeType(filename: string): string {
       return 'application/vnd.aether.blocknote+json';
     case 'swf':
       return 'application/x-shockwave-flash';
+    case 'sqlite':
+    case 'sqlite3':
+    case 'db':
+      return 'application/x-sqlite3';
     case 'enc':
       return 'application/x-aether-encrypted';
     case 'html':
@@ -206,6 +210,12 @@ export function isSwfNode(node: VfsNode): boolean {
   return getExtension(node.name) === 'swf' || node.mimeType === 'application/x-shockwave-flash';
 }
 
+export function isSqliteNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  const ext = getExtension(node.name);
+  return ['sqlite', 'sqlite3', 'db'].includes(ext) || node.mimeType === 'application/x-sqlite3';
+}
+
 export function getAssociatedApp(node: VfsNode): AppId {
   if (node.type === 'folder') return 'files';
   if (isHwpNode(node)) return 'hwp';
@@ -215,6 +225,7 @@ export function getAssociatedApp(node: VfsNode): AppId {
   if (isExcalidrawNode(node)) return 'excalidraw';
   if (isBlockNoteNode(node)) return 'blocknote';
   if (isSwfNode(node)) return 'ruffle';
+  if (isSqliteNode(node)) return 'sqlite';
   if (isImageNode(node) || isAudioOrVideoNode(node)) return 'media';
   if (isDataOrPdfNode(node)) return 'viewer';
   return 'editor';

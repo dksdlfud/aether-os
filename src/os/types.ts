@@ -35,6 +35,8 @@ export type AppId =
   | 'calendar'
   | 'notes'
   | 'calculator'
+  | 'sqlite'
+  | 'cyberchef'
   | 'settings';
 
 export type SnapZone = 'left' | 'right' | 'top' | 'tl' | 'tr' | 'bl' | 'br' | null;
