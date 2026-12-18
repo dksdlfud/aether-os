@@ -82,10 +82,13 @@ interface DriveSyncState {
   startSyncEngine: () => () => void;
 }
 
+const DEFAULT_GOOGLE_CLIENT_ID =
+  '626035531884-3aepj882flarn1falq0ipn80jomgmhtm.apps.googleusercontent.com';
+
 export const useDriveSyncStore = create<DriveSyncState>()(
   persist(
     (set, get) => ({
-      clientId: '',
+      clientId: DEFAULT_GOOGLE_CLIENT_ID,
       autoSync: true,
       lastSyncedAt: null,
       lastRemoteModifiedTime: null,
@@ -494,6 +497,14 @@ export const useDriveSyncStore = create<DriveSyncState>()(
         fileId: state.fileId,
         connectedEmail: state.connectedEmail,
       }),
+      merge: (persistedState, currentState) => {
+        const persisted = (persistedState as Partial<DriveSyncState>) || {};
+        return {
+          ...currentState,
+          ...persisted,
+          clientId: persisted.clientId?.trim() || DEFAULT_GOOGLE_CLIENT_ID,
+        };
+      },
     }
   )
 );
