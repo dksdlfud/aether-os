@@ -192,6 +192,9 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
             !n.name.toLowerCase().endsWith('.docx') &&
             !n.name.toLowerCase().endsWith('.xlsx') &&
             !n.name.toLowerCase().endsWith('.pptx') &&
+            !n.name.toLowerCase().endsWith('.swf') &&
+            !n.name.toLowerCase().endsWith('.excalidraw') &&
+            !n.name.toLowerCase().endsWith('.bnote') &&
             !n.name.endsWith('.zip')
         )
         .sort((a, b) => a.path.localeCompare(b.path, 'ko')),

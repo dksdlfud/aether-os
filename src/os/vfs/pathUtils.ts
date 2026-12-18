@@ -81,6 +81,12 @@ export function guessMimeType(filename: string): string {
       return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
     case 'pptx':
       return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
+    case 'excalidraw':
+      return 'application/vnd.excalidraw+json';
+    case 'bnote':
+      return 'application/vnd.aether.blocknote+json';
+    case 'swf':
+      return 'application/x-shockwave-flash';
     case 'enc':
       return 'application/x-aether-encrypted';
     case 'html':
@@ -185,12 +191,30 @@ export function isOfficeNode(node: VfsNode): boolean {
   return isDocxNode(node) || isXlsxNode(node) || isPptxNode(node);
 }
 
+export function isExcalidrawNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  return getExtension(node.name) === 'excalidraw' || node.mimeType === 'application/vnd.excalidraw+json';
+}
+
+export function isBlockNoteNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  return getExtension(node.name) === 'bnote' || node.mimeType === 'application/vnd.aether.blocknote+json';
+}
+
+export function isSwfNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  return getExtension(node.name) === 'swf' || node.mimeType === 'application/x-shockwave-flash';
+}
+
 export function getAssociatedApp(node: VfsNode): AppId {
   if (node.type === 'folder') return 'files';
   if (isHwpNode(node)) return 'hwp';
   if (isDocxNode(node)) return 'word';
   if (isXlsxNode(node)) return 'excel';
   if (isPptxNode(node)) return 'powerpoint';
+  if (isExcalidrawNode(node)) return 'excalidraw';
+  if (isBlockNoteNode(node)) return 'blocknote';
+  if (isSwfNode(node)) return 'ruffle';
   if (isImageNode(node) || isAudioOrVideoNode(node)) return 'media';
   if (isDataOrPdfNode(node)) return 'viewer';
   return 'editor';

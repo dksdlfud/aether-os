@@ -30,6 +30,12 @@ import type { WindowInstance } from './os/types';
 const WordApp = lazy(() => import('./apps/office/WordApp'));
 const ExcelApp = lazy(() => import('./apps/office/ExcelApp'));
 const PowerPointApp = lazy(() => import('./apps/office/PowerPointApp'));
+const ExcalidrawApp = lazy(() => import('./apps/excalidraw/ExcalidrawApp'));
+const PhotoStudioApp = lazy(() => import('./apps/photostudio/PhotoStudioApp'));
+const BlockNoteApp = lazy(() => import('./apps/blocknote/BlockNoteApp'));
+const CalendarApp = lazy(() => import('./apps/calendar/CalendarApp'));
+const MediaConverterApp = lazy(() => import('./apps/ffmpeg/MediaConverterApp'));
+const RuffleApp = lazy(() => import('./apps/ruffle/RuffleApp'));
 
 class OfficeErrorBoundary extends Component<
   { label: string; children: ReactNode },
@@ -128,6 +134,42 @@ function renderWindowContent(win: WindowInstance) {
       return (
         <OfficeErrorBoundary label="파워포인트 (PPTX)">
           <PowerPointApp win={win} />
+        </OfficeErrorBoundary>
+      );
+    case 'excalidraw':
+      return (
+        <OfficeErrorBoundary label="Excalidraw">
+          <ExcalidrawApp win={win} />
+        </OfficeErrorBoundary>
+      );
+    case 'photostudio':
+      return (
+        <OfficeErrorBoundary label="포토 스튜디오">
+          <PhotoStudioApp />
+        </OfficeErrorBoundary>
+      );
+    case 'blocknote':
+      return (
+        <OfficeErrorBoundary label="BlockNote">
+          <BlockNoteApp win={win} />
+        </OfficeErrorBoundary>
+      );
+    case 'calendar':
+      return (
+        <OfficeErrorBoundary label="캘린더">
+          <CalendarApp />
+        </OfficeErrorBoundary>
+      );
+    case 'converter':
+      return (
+        <OfficeErrorBoundary label="미디어 변환기">
+          <MediaConverterApp />
+        </OfficeErrorBoundary>
+      );
+    case 'ruffle':
+      return (
+        <OfficeErrorBoundary label="Ruffle 플래시">
+          <RuffleApp win={win} />
         </OfficeErrorBoundary>
       );
     case 'editor':

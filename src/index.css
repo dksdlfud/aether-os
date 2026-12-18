@@ -1164,3 +1164,20 @@ body.os-window-dragging iframe {
 .spin {
   animation: spin 1s linear infinite;
 }
+
+/* FullCalendar v7 theme alignment */
+.aether-calendar {
+  --fc-classic-toolbar-title-font-size: 16px;
+  --fc-classic-toolbar-title-font-weight: 600;
+  --fc-classic-background: transparent;
+  --fc-classic-border: var(--border-subtle);
+  --fc-classic-strong-border: var(--border-strong);
+  --fc-classic-foreground: var(--text-primary);
+  --fc-classic-muted-foreground: var(--text-secondary);
+  --fc-classic-today: rgba(59, 130, 246, 0.14);
+  --fc-classic-button: var(--surface-panel);
+  --fc-classic-button-border: var(--border-subtle);
+  --fc-classic-button-strong: var(--accent-soft);
+  --fc-classic-button-strong-border: var(--border-strong);
+  --fc-classic-button-foreground: var(--text-primary);
+}

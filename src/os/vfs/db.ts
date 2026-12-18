@@ -418,6 +418,7 @@ export async function extractZipToEntries(
         mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
         mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
         mime === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
+        mime === 'application/x-shockwave-flash' ||
         mime === 'application/zip'
       ) {
         const b64 = await entry.async('base64');

@@ -1,18 +1,24 @@
 import {
+  BookOpen,
   Calculator,
+  Calendar,
   Code2,
   FileArchive,
   FileCode2,
   FileJson,
   FileSpreadsheet,
   FileText,
+  Film,
   Folder,
+  Gamepad2,
   Image as ImageIcon,
   Kanban,
   Lock,
   Music,
+  Paintbrush,
   PenTool,
   Settings,
+  Shapes,
   StickyNote,
   Table2,
   Terminal,
@@ -23,11 +29,14 @@ import type { AppId, VfsNode } from '../../os/types';
 import {
   getExtension,
   isAudioOrVideoNode,
+  isBlockNoteNode,
   isDocxNode,
   isEncryptedNode,
+  isExcalidrawNode,
   isHwpNode,
   isImageNode,
   isPptxNode,
+  isSwfNode,
   isXlsxNode,
 } from '../../os/vfs/pathUtils';
 
@@ -77,12 +86,24 @@ export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: num
         return <Terminal size={iconSize} strokeWidth={2.2} />;
       case 'kanban':
         return <Kanban size={iconSize} strokeWidth={2} />;
+      case 'blocknote':
+        return <BookOpen size={iconSize} strokeWidth={2} />;
+      case 'calendar':
+        return <Calendar size={iconSize} strokeWidth={2} />;
       case 'viewer':
         return <Table2 size={iconSize} strokeWidth={2} />;
       case 'whiteboard':
         return <PenTool size={iconSize} strokeWidth={2} />;
+      case 'excalidraw':
+        return <Shapes size={iconSize} strokeWidth={2} />;
+      case 'photostudio':
+        return <Paintbrush size={iconSize} strokeWidth={2} />;
       case 'media':
         return <ImageIcon size={iconSize} strokeWidth={2} />;
+      case 'converter':
+        return <Film size={iconSize} strokeWidth={2} />;
+      case 'ruffle':
+        return <Gamepad2 size={iconSize} strokeWidth={2} />;
       case 'notes':
         return <StickyNote size={iconSize} strokeWidth={2} />;
       case 'calculator':
@@ -194,6 +215,30 @@ export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number
         }}
       >
         {letter}
+      </span>
+    );
+  }
+
+  if (isExcalidrawNode(node)) {
+    return (
+      <span className="app-squircle" style={{ width: size, height: size, background: '#312e81', color: '#c7d2fe' }}>
+        <Shapes size={Math.round(size * 0.5)} />
+      </span>
+    );
+  }
+
+  if (isBlockNoteNode(node)) {
+    return (
+      <span className="app-squircle" style={{ width: size, height: size, background: '#1e293b', color: '#f8fafc' }}>
+        <BookOpen size={Math.round(size * 0.5)} />
+      </span>
+    );
+  }
+
+  if (isSwfNode(node)) {
+    return (
+      <span className="app-squircle" style={{ width: size, height: size, background: '#78350f', color: '#fde68a' }}>
+        <Gamepad2 size={Math.round(size * 0.5)} />
       </span>
     );
   }

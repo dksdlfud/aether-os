@@ -4,6 +4,9 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? './' : '/',
+  define: {
+    'process.env.IS_PREACT': JSON.stringify('false'),
+  },
   optimizeDeps: {
     exclude: [
       '@betteroffice/docx',
@@ -14,6 +17,8 @@ export default defineConfig(({ command }) => ({
       '@betteroffice/pptx-react',
       '@betteroffice/fonts',
       '@betteroffice/fonts-latin',
+      '@ffmpeg/ffmpeg',
+      '@ffmpeg/util',
     ],
   },
   worker: {

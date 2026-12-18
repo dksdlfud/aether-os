@@ -26,7 +26,13 @@ export type AppId =
   | 'viewer'
   | 'kanban'
   | 'whiteboard'
+  | 'excalidraw'
+  | 'photostudio'
   | 'media'
+  | 'converter'
+  | 'ruffle'
+  | 'blocknote'
+  | 'calendar'
   | 'notes'
   | 'calculator'
   | 'settings';
