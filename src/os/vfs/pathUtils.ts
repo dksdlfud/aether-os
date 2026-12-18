@@ -1,0 +1,121 @@
+import type { AppId, VfsNode } from '../types';
+
+export function normalizePath(rawPath: string, cwd = '/'): string {
+  const trimmed = rawPath.trim();
+  if (!trimmed) return cwd;
+  const full = trimmed.startsWith('/') ? trimmed : `${cwd === '/' ? '' : cwd}/${trimmed}`;
+  const parts = full.split('/');
+  const stack: string[] = [];
+  for (const part of parts) {
+    if (!part || part === '.') continue;
+    if (part === '..') {
+      stack.pop();
+    } else {
+      stack.push(part);
+    }
+  }
+  return '/' + stack.join('/');
+}
+
+export function getParentPath(path: string): string | null {
+  const norm = normalizePath(path);
+  if (norm === '/') return null;
+  const idx = norm.lastIndexOf('/');
+  if (idx <= 0) return '/';
+  return norm.slice(0, idx);
+}
+
+export function getBaseName(path: string): string {
+  const norm = normalizePath(path);
+  if (norm === '/') return '/';
+  const idx = norm.lastIndexOf('/');
+  return norm.slice(idx + 1);
+}
+
+export function joinPath(parent: string, name: string): string {
+  const cleanName = name.replace(/^\/+|\/+$/g, '');
+  if (!cleanName) return normalizePath(parent);
+  if (parent === '/' || !parent) return `/${cleanName}`;
+  return normalizePath(`${parent}/${cleanName}`);
+}
+
+export function getExtension(filename: string): string {
+  const idx = filename.lastIndexOf('.');
+  if (idx <= 0 || idx === filename.length - 1) return '';
+  return filename.slice(idx + 1).toLowerCase();
+}
+
+export function guessMimeType(filename: string): string {
+  const ext = getExtension(filename);
+  switch (ext) {
+    case 'md':
+    case 'markdown':
+      return 'text/markdown';
+    case 'txt':
+    case 'log':
+      return 'text/plain';
+    case 'js':
+    case 'mjs':
+    case 'jsx':
+    case 'ts':
+    case 'tsx':
+      return 'application/javascript';
+    case 'json':
+      return 'application/json';
+    case 'html':
+    case 'htm':
+      return 'text/html';
+    case 'css':
+      return 'text/css';
+    case 'png':
+      return 'image/png';
+    case 'jpg':
+    case 'jpeg':
+      return 'image/jpeg';
+    case 'webp':
+      return 'image/webp';
+    case 'gif':
+      return 'image/gif';
+    case 'svg':
+      return 'image/svg+xml';
+    case 'mp3':
+      return 'audio/mpeg';
+    case 'wav':
+      return 'audio/wav';
+    case 'ogg':
+      return 'audio/ogg';
+    case 'mp4':
+    case 'webm':
+      return 'video/mp4';
+    case 'zip':
+      return 'application/zip';
+    default:
+      return 'text/plain';
+  }
+}
+
+export function isImageNode(node: VfsNode): boolean {
+  if (node.type !== 'file') return false;
+  if (node.mimeType.startsWith('image/')) return true;
+  return ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(getExtension(node.name));
+}
+
+export function isAudioOrVideoNode(node: VfsNode): boolean {
+  if (node.type !== 'file') return false;
+  if (node.mimeType.startsWith('audio/') || node.mimeType.startsWith('video/')) return true;
+  return ['mp3', 'wav', 'ogg', 'mp4', 'webm'].includes(getExtension(node.name));
+}
+
+export function getAssociatedApp(node: VfsNode): AppId {
+  if (node.type === 'folder') return 'files';
+  if (isImageNode(node) || isAudioOrVideoNode(node)) return 'media';
+  return 'editor';
+}
+
+export function formatBytes(bytes: number): string {
+  if (bytes === 0) return '0 B';
+  const units = ['B', 'KB', 'MB', 'GB'];
+  const idx = Math.min(units.length - 1, Math.floor(Math.log(bytes) / Math.log(1024)));
+  const val = bytes / Math.pow(1024, idx);
+  return `${val < 10 && idx > 0 ? val.toFixed(1) : Math.round(val)} ${units[idx]}`;
+}

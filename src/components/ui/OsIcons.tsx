@@ -1,0 +1,187 @@
+import {
+  Calculator,
+  Code2,
+  FileArchive,
+  FileCode2,
+  FileJson,
+  FileText,
+  Folder,
+  Image as ImageIcon,
+  Music,
+  Settings,
+  StickyNote,
+  Terminal,
+  Trash2,
+} from 'lucide-react';
+import { APP_DEFINITIONS } from '../../os/registry/apps';
+import type { AppId, VfsNode } from '../../os/types';
+import { getExtension, isAudioOrVideoNode, isImageNode } from '../../os/vfs/pathUtils';
+
+export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: number }) {
+  const def = APP_DEFINITIONS[appId];
+  const iconSize = Math.round(size * 0.52);
+
+  const renderGlyph = () => {
+    switch (appId) {
+      case 'files':
+        return <Folder size={iconSize} strokeWidth={2} />;
+      case 'editor':
+        return <Code2 size={iconSize} strokeWidth={2} />;
+      case 'terminal':
+        return <Terminal size={iconSize} strokeWidth={2.2} />;
+      case 'media':
+        return <ImageIcon size={iconSize} strokeWidth={2} />;
+      case 'notes':
+        return <StickyNote size={iconSize} strokeWidth={2} />;
+      case 'calculator':
+        return <Calculator size={iconSize} strokeWidth={2} />;
+      case 'settings':
+        return <Settings size={iconSize} strokeWidth={2} />;
+    }
+  };
+
+  return (
+    <span
+      className="app-squircle"
+      style={{
+        width: size,
+        height: size,
+        background: def.accentBg,
+      }}
+    >
+      {renderGlyph()}
+    </span>
+  );
+}
+
+export function TrashDockIcon({ isEmpty, size = 44 }: { isEmpty: boolean; size?: number }) {
+  const iconSize = Math.round(size * 0.5);
+  return (
+    <span
+      className="app-squircle"
+      style={{
+        width: size,
+        height: size,
+        background: isEmpty
+          ? 'linear-gradient(145deg, rgba(71,85,105,0.85), rgba(30,41,59,0.92))'
+          : 'linear-gradient(145deg, #e11d48, #9f1239)',
+      }}
+    >
+      <Trash2 size={iconSize} strokeWidth={2} />
+    </span>
+  );
+}
+
+export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number }) {
+  if (node.type === 'folder') {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(150deg, #38bdf8, #0284c7)',
+        }}
+      >
+        <Folder size={Math.round(size * 0.54)} fill="rgba(255,255,255,0.25)" />
+      </span>
+    );
+  }
+
+  if (isImageNode(node) && node.content) {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          overflow: 'hidden',
+          background: '#0f172a',
+          border: '1px solid rgba(255,255,255,0.22)',
+        }}
+      >
+        <img
+          src={node.content}
+          alt={node.name}
+          draggable={false}
+          style={{ width: '100%', height: '100%', objectFit: 'cover' }}
+        />
+      </span>
+    );
+  }
+
+  if (isAudioOrVideoNode(node)) {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(145deg, #0d9488, #115e59)',
+        }}
+      >
+        <Music size={Math.round(size * 0.52)} />
+      </span>
+    );
+  }
+
+  const ext = getExtension(node.name);
+  if (ext === 'zip') {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(145deg, #d97706, #92400e)',
+        }}
+      >
+        <FileArchive size={Math.round(size * 0.52)} />
+      </span>
+    );
+  }
+
+  if (ext === 'json') {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(145deg, #f59e0b, #b45309)',
+        }}
+      >
+        <FileJson size={Math.round(size * 0.52)} />
+      </span>
+    );
+  }
+
+  if (['js', 'ts', 'tsx', 'jsx', 'html', 'css'].includes(ext)) {
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(145deg, #1e293b, #0f172a)',
+        }}
+      >
+        <FileCode2 size={Math.round(size * 0.52)} color="#38bdf8" />
+      </span>
+    );
+  }
+
+  return (
+    <span
+      className="app-squircle"
+      style={{
+        width: size,
+        height: size,
+        background: 'linear-gradient(150deg, #f8fafc, #cbd5e1)',
+        color: '#1e293b',
+      }}
+    >
+      <FileText size={Math.round(size * 0.52)} />
+    </span>
+  );
+}

@@ -1,0 +1,626 @@
+import { create } from 'zustand';
+import type { VfsNode } from '../types';
+import {
+  buildZipFromNodes,
+  deleteNodesFromDb,
+  extractZipToEntries,
+  loadOrSeedVfs,
+  persistNodeToDb,
+  resetAllVfsInDb,
+} from '../vfs/db';
+import {
+  getAssociatedApp,
+  getBaseName,
+  getParentPath,
+  guessMimeType,
+  joinPath,
+  normalizePath,
+} from '../vfs/pathUtils';
+import { useSystemStore } from './useSystemStore';
+import { useWindowStore } from './useWindowStore';
+
+interface ClipboardState {
+  mode: 'copy' | 'cut';
+  paths: string[];
+}
+
+interface VfsState {
+  nodes: Record<string, VfsNode>;
+  isReady: boolean;
+  clipboard: ClipboardState | null;
+
+  initVfs: () => Promise<void>;
+  listChildren: (dirPath: string) => VfsNode[];
+  getNode: (path: string) => VfsNode | undefined;
+  exists: (path: string) => boolean;
+  getUniquePath: (dirPath: string, desiredName: string) => string;
+
+  createFolder: (parentDir: string, folderName?: string) => Promise<VfsNode>;
+  writeFile: (path: string, content: string, mimeOverride?: string) => Promise<VfsNode>;
+  createFile: (parentDir: string, fileName?: string, content?: string) => Promise<VfsNode>;
+  renameNode: (oldPath: string, newName: string) => Promise<VfsNode | null>;
+  moveNode: (srcPath: string, targetDir: string) => Promise<VfsNode | null>;
+  copyNode: (srcPath: string, targetDir: string) => Promise<VfsNode | null>;
+
+  trashNode: (path: string) => Promise<void>;
+  restoreFromTrash: (trashPath: string) => Promise<void>;
+  deletePermanently: (path: string) => Promise<void>;
+  emptyTrash: () => Promise<void>;
+
+  setClipboard: (mode: 'copy' | 'cut', paths: string[]) => void;
+  pasteClipboard: (targetDir: string) => Promise<void>;
+
+  importExternalFiles: (files: FileList | File[], targetDir: string) => Promise<number>;
+  mountLocalFolderPicker: (targetParent?: string) => Promise<string | null>;
+  compressPathToZip: (sourcePath: string) => Promise<VfsNode | null>;
+  extractZipNode: (zipNodePath: string) => Promise<void>;
+  exportFullBackupZip: () => Promise<void>;
+  importFullBackupZip: (file: File) => Promise<void>;
+  factoryResetVfs: () => Promise<void>;
+
+  openNode: (nodeOrPath: VfsNode | string) => void;
+  searchNodes: (query: string) => VfsNode[];
+  getTotalUsedBytes: () => number;
+}
+
+const PROTECTED_PATHS = new Set([
+  '/',
+  '/Desktop',
+  '/Documents',
+  '/Pictures',
+  '/Music',
+  '/Downloads',
+  '/Trash',
+]);
+
+export const useVfsStore = create<VfsState>((set, get) => ({
+  nodes: {},
+  isReady: false,
+  clipboard: null,
+
+  initVfs: async () => {
+    if (get().isReady) return;
+    const loaded = await loadOrSeedVfs();
+    set({ nodes: loaded, isReady: true });
+  },
+
+  listChildren: (dirPath) => {
+    const norm = normalizePath(dirPath);
+    return Object.values(get().nodes)
+      .filter((n) => n.parentPath === norm)
+      .sort((a, b) => {
+        if (a.type !== b.type) return a.type === 'folder' ? -1 : 1;
+        return a.name.localeCompare(b.name, 'ko');
+      });
+  },
+
+  getNode: (path) => get().nodes[normalizePath(path)],
+
+  exists: (path) => Boolean(get().nodes[normalizePath(path)]),
+
+  getUniquePath: (dirPath, desiredName) => {
+    const normDir = normalizePath(dirPath);
+    const candidate = joinPath(normDir, desiredName);
+    if (!get().exists(candidate)) return candidate;
+
+    const dotIdx = desiredName.lastIndexOf('.');
+    const stem = dotIdx > 0 ? desiredName.slice(0, dotIdx) : desiredName;
+    const ext = dotIdx > 0 ? desiredName.slice(dotIdx) : '';
+
+    let counter = 2;
+    while (counter < 999) {
+      const next = joinPath(normDir, `${stem} (${counter})${ext}`);
+      if (!get().exists(next)) return next;
+      counter++;
+    }
+    return joinPath(normDir, `${stem}-${Date.now()}${ext}`);
+  },
+
+  createFolder: async (parentDir, folderName = '새 폴더') => {
+    const uniquePath = get().getUniquePath(parentDir, folderName);
+    const now = Date.now();
+    const node: VfsNode = {
+      path: uniquePath,
+      name: getBaseName(uniquePath),
+      parentPath: getParentPath(uniquePath),
+      type: 'folder',
+      mimeType: 'inode/directory',
+      size: 0,
+      createdAt: now,
+      updatedAt: now,
+    };
+    await persistNodeToDb(node);
+    set((s) => ({ nodes: { ...s.nodes, [node.path]: node } }));
+    return node;
+  },
+
+  writeFile: async (path, content, mimeOverride) => {
+    const norm = normalizePath(path);
+    const parent = getParentPath(norm) ?? '/';
+    // Ensure parent folders exist
+    if (parent !== '/' && !get().exists(parent)) {
+      const parts = parent.split('/').filter(Boolean);
+      let acc = '';
+      for (const part of parts) {
+        acc += '/' + part;
+        if (!get().exists(acc)) {
+          const now = Date.now();
+          const folderNode: VfsNode = {
+            path: acc,
+            name: part,
+            parentPath: getParentPath(acc),
+            type: 'folder',
+            mimeType: 'inode/directory',
+            size: 0,
+            createdAt: now,
+            updatedAt: now,
+          };
+          await persistNodeToDb(folderNode);
+          set((s) => ({ nodes: { ...s.nodes, [folderNode.path]: folderNode } }));
+        }
+      }
+    }
+
+    const existing = get().getNode(norm);
+    const now = Date.now();
+    const name = getBaseName(norm);
+    const node: VfsNode = {
+      path: norm,
+      name,
+      parentPath: parent,
+      type: 'file',
+      mimeType: mimeOverride ?? existing?.mimeType ?? guessMimeType(name),
+      size: new Blob([content]).size,
+      content,
+      createdAt: existing?.createdAt ?? now,
+      updatedAt: now,
+      desktopPos: existing?.desktopPos,
+    };
+
+    await persistNodeToDb(node);
+    set((s) => ({ nodes: { ...s.nodes, [node.path]: node } }));
+    return node;
+  },
+
+  createFile: async (parentDir, fileName = '제목 없음.md', content = '') => {
+    const uniquePath = get().getUniquePath(parentDir, fileName);
+    return get().writeFile(uniquePath, content);
+  },
+
+  renameNode: async (oldPath, newName) => {
+    const normOld = normalizePath(oldPath);
+    if (PROTECTED_PATHS.has(normOld)) return null;
+    const cleanName = newName.trim().replace(/[\\/]/g, '');
+    if (!cleanName) return null;
+
+    const node = get().getNode(normOld);
+    if (!node || !node.parentPath) return null;
+    if (node.name === cleanName) return node;
+
+    const targetPath = get().getUniquePath(node.parentPath, cleanName);
+    const allNodes = Object.values(get().nodes);
+    const descendants = allNodes.filter(
+      (n) => n.path === normOld || n.path.startsWith(normOld + '/')
+    );
+
+    const toDelete: string[] = [];
+    const updatedMap = { ...get().nodes };
+    const now = Date.now();
+
+    for (const item of descendants) {
+      toDelete.push(item.path);
+      delete updatedMap[item.path];
+
+      const suffix = item.path.slice(normOld.length);
+      const nextPath = targetPath + suffix;
+      const isRootRenamed = item.path === normOld;
+      const nextName = isRootRenamed ? getBaseName(targetPath) : item.name;
+      const nextMime =
+        isRootRenamed && item.type === 'file' ? guessMimeType(nextName) : item.mimeType;
+
+      const moved: VfsNode = {
+        ...item,
+        path: nextPath,
+        name: nextName,
+        parentPath: getParentPath(nextPath),
+        mimeType: nextMime,
+        updatedAt: now,
+      };
+      updatedMap[nextPath] = moved;
+      await persistNodeToDb(moved);
+    }
+
+    await deleteNodesFromDb(toDelete);
+    set({ nodes: updatedMap });
+    return updatedMap[targetPath] ?? null;
+  },
+
+  moveNode: async (srcPath, targetDir) => {
+    const normSrc = normalizePath(srcPath);
+    const normDestDir = normalizePath(targetDir);
+    if (PROTECTED_PATHS.has(normSrc)) return null;
+    const srcNode = get().getNode(normSrc);
+    if (!srcNode) return null;
+    if (srcNode.parentPath === normDestDir) return srcNode;
+    if (normDestDir === normSrc || normDestDir.startsWith(normSrc + '/')) {
+      useSystemStore.getState().notify('이동 불가', '하위 폴더로 자기 자신을 이동할 수 없습니다.', 'warning');
+      return null;
+    }
+
+    const newRootPath = get().getUniquePath(normDestDir, srcNode.name);
+    const descendants = Object.values(get().nodes).filter(
+      (n) => n.path === normSrc || n.path.startsWith(normSrc + '/')
+    );
+
+    const toDelete: string[] = [];
+    const updatedMap = { ...get().nodes };
+    const now = Date.now();
+
+    for (const item of descendants) {
+      toDelete.push(item.path);
+      delete updatedMap[item.path];
+
+      const suffix = item.path.slice(normSrc.length);
+      const nextPath = newRootPath + suffix;
+      const moved: VfsNode = {
+        ...item,
+        path: nextPath,
+        name: item.path === normSrc ? getBaseName(newRootPath) : item.name,
+        parentPath: getParentPath(nextPath),
+        updatedAt: now,
+      };
+      updatedMap[nextPath] = moved;
+      await persistNodeToDb(moved);
+    }
+
+    await deleteNodesFromDb(toDelete);
+    set({ nodes: updatedMap });
+    return updatedMap[newRootPath] ?? null;
+  },
+
+  copyNode: async (srcPath, targetDir) => {
+    const normSrc = normalizePath(srcPath);
+    const normDestDir = normalizePath(targetDir);
+    const srcNode = get().getNode(normSrc);
+    if (!srcNode || normSrc === '/') return null;
+    if (normDestDir.startsWith(normSrc + '/')) return null;
+
+    const desiredName =
+      srcNode.parentPath === normDestDir ? `${srcNode.name} 복사본` : srcNode.name;
+    const newRootPath = get().getUniquePath(normDestDir, desiredName);
+    const descendants = Object.values(get().nodes).filter(
+      (n) => n.path === normSrc || n.path.startsWith(normSrc + '/')
+    );
+
+    const updatedMap = { ...get().nodes };
+    const now = Date.now();
+
+    for (const item of descendants) {
+      const suffix = item.path.slice(normSrc.length);
+      const nextPath = newRootPath + suffix;
+      const cloned: VfsNode = {
+        ...item,
+        path: nextPath,
+        name: item.path === normSrc ? getBaseName(newRootPath) : item.name,
+        parentPath: getParentPath(nextPath),
+        createdAt: now,
+        updatedAt: now,
+      };
+      updatedMap[nextPath] = cloned;
+      await persistNodeToDb(cloned);
+    }
+
+    set({ nodes: updatedMap });
+    return updatedMap[newRootPath] ?? null;
+  },
+
+  trashNode: async (path) => {
+    const norm = normalizePath(path);
+    if (PROTECTED_PATHS.has(norm)) return;
+    if (norm.startsWith('/Trash/')) {
+      await get().deletePermanently(norm);
+      return;
+    }
+    const srcNode = get().getNode(norm);
+    if (!srcNode) return;
+
+    const moved = await get().moveNode(norm, '/Trash');
+    if (moved) {
+      const tagged: VfsNode = {
+        ...moved,
+        trashedFrom: srcNode.parentPath ?? '/Desktop',
+        trashedName: srcNode.name,
+      };
+      await persistNodeToDb(tagged);
+      set((s) => ({ nodes: { ...s.nodes, [tagged.path]: tagged } }));
+    }
+  },
+
+  restoreFromTrash: async (trashPath) => {
+    const node = get().getNode(trashPath);
+    if (!node) return;
+    const destParent =
+      node.trashedFrom && get().exists(node.trashedFrom) ? node.trashedFrom : '/Desktop';
+    const moved = await get().moveNode(node.path, destParent);
+    if (moved) {
+      const cleaned: VfsNode = {
+        ...moved,
+        trashedFrom: undefined,
+        trashedName: undefined,
+      };
+      await persistNodeToDb(cleaned);
+      set((s) => ({ nodes: { ...s.nodes, [cleaned.path]: cleaned } }));
+      useSystemStore.getState().notify('복원 완료', `'${cleaned.name}' 항목이 복원되었습니다.`, 'success');
+    }
+  },
+
+  deletePermanently: async (path) => {
+    const norm = normalizePath(path);
+    if (PROTECTED_PATHS.has(norm)) return;
+    const targets = Object.keys(get().nodes).filter(
+      (p) => p === norm || p.startsWith(norm + '/')
+    );
+    if (targets.length === 0) return;
+
+    const updatedMap = { ...get().nodes };
+    for (const p of targets) {
+      delete updatedMap[p];
+    }
+    await deleteNodesFromDb(targets);
+    set({ nodes: updatedMap });
+  },
+
+  emptyTrash: async () => {
+    const targets = Object.keys(get().nodes).filter((p) => p.startsWith('/Trash/'));
+    if (targets.length === 0) return;
+    const updatedMap = { ...get().nodes };
+    for (const p of targets) {
+      delete updatedMap[p];
+    }
+    await deleteNodesFromDb(targets);
+    set({ nodes: updatedMap });
+    useSystemStore.getState().notify('휴지통 비우기 완료', `${targets.length}개 항목을 영구 삭제했습니다.`, 'info');
+  },
+
+  setClipboard: (mode, paths) => {
+    set({ clipboard: { mode, paths } });
+  },
+
+  pasteClipboard: async (targetDir) => {
+    const clip = get().clipboard;
+    if (!clip || clip.paths.length === 0) return;
+    for (const p of clip.paths) {
+      if (clip.mode === 'copy') {
+        await get().copyNode(p, targetDir);
+      } else {
+        await get().moveNode(p, targetDir);
+      }
+    }
+    if (clip.mode === 'cut') {
+      set({ clipboard: null });
+    }
+  },
+
+  importExternalFiles: async (files, targetDir) => {
+    const list = Array.from(files);
+    let count = 0;
+
+    for (const file of list) {
+      const rel = (file as File & { webkitRelativePath?: string }).webkitRelativePath;
+      const destPath = rel
+        ? joinPath(targetDir, rel)
+        : get().getUniquePath(targetDir, file.name);
+
+      if (file.name.toLowerCase().endsWith('.zip') && !rel) {
+        await get().writeFile(destPath, await readFileAsDataUrl(file), 'application/zip');
+        count++;
+        continue;
+      }
+
+      const mime = file.type || guessMimeType(file.name);
+      const isBinary =
+        mime.startsWith('image/') ||
+        mime.startsWith('audio/') ||
+        mime.startsWith('video/') ||
+        mime === 'application/pdf' ||
+        mime === 'application/zip';
+
+      const content = isBinary ? await readFileAsDataUrl(file) : await file.text();
+      await get().writeFile(destPath, content, mime);
+      count++;
+    }
+
+    if (count > 0) {
+      useSystemStore
+        .getState()
+        .notify('파일 가져오기 완료', `${count}개의 파일을 '${targetDir}'에 저장했습니다.`, 'success');
+    }
+    return count;
+  },
+
+  mountLocalFolderPicker: async (targetParent = '/Downloads') => {
+    const winAny = window as Window & {
+      showDirectoryPicker?: () => Promise<FileSystemDirectoryHandle>;
+    };
+
+    if (!winAny.showDirectoryPicker) {
+      return null;
+    }
+
+    try {
+      const dirHandle = await winAny.showDirectoryPicker();
+      const mountRootNode = await get().createFolder(targetParent, dirHandle.name);
+
+      const walkDir = async (handle: FileSystemDirectoryHandle, vfsDirPath: string) => {
+        const entries = (handle as unknown as { values: () => AsyncIterable<FileSystemHandle> }).values();
+        for await (const entry of entries) {
+          if (entry.name.startsWith('.') || entry.name === 'node_modules') continue;
+          if (entry.kind === 'directory') {
+            const subFolder = await get().createFolder(vfsDirPath, entry.name);
+            await walkDir(entry as FileSystemDirectoryHandle, subFolder.path);
+          } else if (entry.kind === 'file') {
+            const file = await (entry as FileSystemFileHandle).getFile();
+            if (file.size > 12 * 1024 * 1024) continue; // Skip >12MB individual files
+            await get().importExternalFiles([file], vfsDirPath);
+          }
+        }
+      };
+
+      await walkDir(dirHandle, mountRootNode.path);
+      useSystemStore
+        .getState()
+        .notify('로컬 폴더 마운트 완료', `'${dirHandle.name}' 폴더를 VFS에 연결했습니다.`, 'success');
+      return mountRootNode.path;
+    } catch {
+      return null;
+    }
+  },
+
+  compressPathToZip: async (sourcePath) => {
+    const node = get().getNode(sourcePath);
+    if (!node || !node.parentPath) return null;
+    const blob = await buildZipFromNodes(get().nodes, node.path);
+    const dataUrl = await readBlobAsDataUrl(blob);
+    const zipPath = get().getUniquePath(node.parentPath, `${node.name}.zip`);
+    const created = await get().writeFile(zipPath, dataUrl, 'application/zip');
+    useSystemStore
+      .getState()
+      .notify('ZIP 압축 완료', `'${created.name}' 압축 파일이 생성되었습니다.`, 'success');
+    return created;
+  },
+
+  extractZipNode: async (zipNodePath) => {
+    const node = get().getNode(zipNodePath);
+    if (!node || !node.content || !node.parentPath) return;
+    const resp = await fetch(node.content);
+    const blob = await resp.blob();
+    const folderStem = node.name.replace(/\.zip$/i, '');
+    const destFolder = await get().createFolder(node.parentPath, folderStem);
+    const extracted = await extractZipToEntries(blob, destFolder.path);
+
+    for (const fPath of extracted.folders) {
+      if (!get().exists(fPath)) {
+        const now = Date.now();
+        const folderNode: VfsNode = {
+          path: fPath,
+          name: getBaseName(fPath),
+          parentPath: getParentPath(fPath),
+          type: 'folder',
+          mimeType: 'inode/directory',
+          size: 0,
+          createdAt: now,
+          updatedAt: now,
+        };
+        await persistNodeToDb(folderNode);
+        set((s) => ({ nodes: { ...s.nodes, [folderNode.path]: folderNode } }));
+      }
+    }
+    for (const fileItem of extracted.files) {
+      await get().writeFile(fileItem.path, fileItem.content, fileItem.mimeType);
+    }
+    useSystemStore
+      .getState()
+      .notify('압축 해제 완료', `'${destFolder.name}' 폴더에 압축을 해제했습니다.`, 'success');
+  },
+
+  exportFullBackupZip: async () => {
+    const blob = await buildZipFromNodes(get().nodes, '/');
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const dateTag = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = `aether-os-backup-${dateTag}.zip`;
+    a.click();
+    setTimeout(() => URL.revokeObjectURL(url), 1500);
+    useSystemStore
+      .getState()
+      .notify('시스템 백업 다운로드', '전체 가상 파일 시스템(.zip)을 내보냈습니다.', 'success');
+  },
+
+  importFullBackupZip: async (file) => {
+    const extracted = await extractZipToEntries(file, '/');
+    for (const fPath of extracted.folders) {
+      if (!get().exists(fPath)) {
+        const now = Date.now();
+        const folderNode: VfsNode = {
+          path: fPath,
+          name: getBaseName(fPath),
+          parentPath: getParentPath(fPath),
+          type: 'folder',
+          mimeType: 'inode/directory',
+          size: 0,
+          createdAt: now,
+          updatedAt: now,
+        };
+        await persistNodeToDb(folderNode);
+        set((s) => ({ nodes: { ...s.nodes, [folderNode.path]: folderNode } }));
+      }
+    }
+    for (const fileItem of extracted.files) {
+      await get().writeFile(fileItem.path, fileItem.content, fileItem.mimeType);
+    }
+    useSystemStore
+      .getState()
+      .notify('백업 복원 완료', `${extracted.files.length}개의 파일을 복원했습니다.`, 'success');
+  },
+
+  factoryResetVfs: async () => {
+    const seeded = await resetAllVfsInDb();
+    set({ nodes: seeded, clipboard: null });
+    useSystemStore
+      .getState()
+      .notify('초기화 완료', '가상 파일 시스템이 초기 상태로 복구되었습니다.', 'info');
+  },
+
+  openNode: (nodeOrPath) => {
+    const node =
+      typeof nodeOrPath === 'string' ? get().getNode(nodeOrPath) : nodeOrPath;
+    if (!node) return;
+
+    if (node.type === 'folder') {
+      useWindowStore
+        .getState()
+        .openApp('files', { initialDir: node.path }, `파일 탐색기 — ${node.name === '/' ? '루트' : node.name}`);
+      return;
+    }
+
+    if (node.name.toLowerCase().endsWith('.zip')) {
+      void get().extractZipNode(node.path);
+      return;
+    }
+
+    const appId = getAssociatedApp(node);
+    useWindowStore
+      .getState()
+      .openApp(appId, { filePath: node.path }, `${appId === 'editor' ? 'CodePad' : '미디어'} — ${node.name}`);
+  },
+
+  searchNodes: (query) => {
+    const q = query.trim().toLowerCase();
+    if (!q) return [];
+    return Object.values(get().nodes)
+      .filter((n) => n.path !== '/' && !n.path.startsWith('/Trash/') && n.name.toLowerCase().includes(q))
+      .slice(0, 16);
+  },
+
+  getTotalUsedBytes: () =>
+    Object.values(get().nodes).reduce((acc, n) => acc + (n.size || 0), 0),
+}));
+
+function readFileAsDataUrl(file: File): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(file);
+  });
+}
+
+function readBlobAsDataUrl(blob: Blob): Promise<string> {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = () => resolve(String(reader.result));
+    reader.onerror = () => reject(reader.error);
+    reader.readAsDataURL(blob);
+  });
+}
