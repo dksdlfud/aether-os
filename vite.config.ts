@@ -4,10 +4,30 @@ import { VitePWA } from 'vite-plugin-pwa'
 
 export default defineConfig(({ command }) => ({
   base: command === 'build' ? './' : '/',
+  optimizeDeps: {
+    exclude: [
+      '@betteroffice/docx',
+      '@betteroffice/xlsx',
+      '@betteroffice/pptx',
+      '@betteroffice/docx-react',
+      '@betteroffice/xlsx-react',
+      '@betteroffice/pptx-react',
+      '@betteroffice/fonts',
+      '@betteroffice/fonts-latin',
+    ],
+  },
+  worker: {
+    format: 'es',
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
+      workbox: {
+        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        globIgnores: ['**/*.wasm', '**/*.zst'],
+        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+      },
       manifest: {
         name: 'AetherOS — Personal Web Desktop',
         short_name: 'AetherOS',

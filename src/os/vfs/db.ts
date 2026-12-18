@@ -415,6 +415,9 @@ export async function extractZipToEntries(
         mime === 'application/pdf' ||
         mime === 'application/x-hwp' ||
         mime === 'application/hwp+zip' ||
+        mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+        mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+        mime === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
         mime === 'application/zip'
       ) {
         const b64 = await entry.async('base64');

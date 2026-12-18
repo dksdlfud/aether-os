@@ -1151,3 +1151,16 @@ body.os-window-dragging iframe {
 .os-window.is-dragging .window-body {
   pointer-events: none;
 }
+
+@keyframes spin {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+.spin {
+  animation: spin 1s linear infinite;
+}

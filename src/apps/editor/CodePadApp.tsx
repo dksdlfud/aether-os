@@ -189,6 +189,9 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
             n.mimeType !== 'application/pdf' &&
             !n.name.toLowerCase().endsWith('.hwp') &&
             !n.name.toLowerCase().endsWith('.hwpx') &&
+            !n.name.toLowerCase().endsWith('.docx') &&
+            !n.name.toLowerCase().endsWith('.xlsx') &&
+            !n.name.toLowerCase().endsWith('.pptx') &&
             !n.name.endsWith('.zip')
         )
         .sort((a, b) => a.path.localeCompare(b.path, 'ko')),

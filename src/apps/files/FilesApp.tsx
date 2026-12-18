@@ -28,7 +28,11 @@ import {
   isAudioOrVideoNode,
   isDataOrPdfNode,
   isEncryptedNode,
+  isDocxNode,
   isHwpNode,
+  isOfficeNode,
+  isPptxNode,
+  isXlsxNode,
   isImageNode,
   normalizePath,
 } from '../../os/vfs/pathUtils';
@@ -862,9 +866,50 @@ export function FilesApp({ win }: { win: WindowInstance }) {
               </div>
             )}
 
+            {isOfficeNode(selectedNode) && (
+              <div
+                style={{
+                  padding: 10,
+                  borderRadius: 8,
+                  background: isDocxNode(selectedNode)
+                    ? 'rgba(30, 64, 175, 0.16)'
+                    : isXlsxNode(selectedNode)
+                      ? 'rgba(22, 101, 52, 0.16)'
+                      : 'rgba(154, 52, 18, 0.16)',
+                  border: `1px solid ${
+                    isDocxNode(selectedNode)
+                      ? 'rgba(96, 165, 250, 0.35)'
+                      : isXlsxNode(selectedNode)
+                        ? 'rgba(74, 222, 128, 0.35)'
+                        : 'rgba(251, 146, 60, 0.35)'
+                  }`,
+                  fontSize: 11.5,
+                  color: isDocxNode(selectedNode)
+                    ? '#bfdbfe'
+                    : isXlsxNode(selectedNode)
+                      ? '#bbf7d0'
+                      : '#fed7aa',
+                  lineHeight: 1.5,
+                }}
+              >
+                <strong>
+                  {isDocxNode(selectedNode)
+                    ? '워드 문서 (DOCX)'
+                    : isXlsxNode(selectedNode)
+                      ? '엑셀 통합 문서 (XLSX)'
+                      : isPptxNode(selectedNode)
+                        ? '파워포인트 프레젠테이션 (PPTX)'
+                        : '오피스 문서'}
+                </strong>
+                <br />
+                BetterOffice Rust + WebAssembly 편집기에서 열람·편집·저장이 가능합니다.
+              </div>
+            )}
+
             {selectedNode.type === 'file' &&
               !isEncryptedNode(selectedNode) &&
               !isHwpNode(selectedNode) &&
+              !isOfficeNode(selectedNode) &&
               !isImageNode(selectedNode) &&
               !isAudioOrVideoNode(selectedNode) &&
               selectedNode.mimeType !== 'application/pdf' &&

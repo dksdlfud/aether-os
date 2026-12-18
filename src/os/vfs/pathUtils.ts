@@ -75,6 +75,12 @@ export function guessMimeType(filename: string): string {
       return 'application/hwp+zip';
     case 'hml':
       return 'application/xml';
+    case 'docx':
+      return 'application/vnd.openxmlformats-officedocument.wordprocessingml.document';
+    case 'xlsx':
+      return 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet';
+    case 'pptx':
+      return 'application/vnd.openxmlformats-officedocument.presentationml.presentation';
     case 'enc':
       return 'application/x-aether-encrypted';
     case 'html':
@@ -151,9 +157,40 @@ export function isHwpNode(node: VfsNode): boolean {
   );
 }
 
+export function isDocxNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  return (
+    getExtension(node.name) === 'docx' ||
+    node.mimeType === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+  );
+}
+
+export function isXlsxNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  return (
+    getExtension(node.name) === 'xlsx' ||
+    node.mimeType === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
+  );
+}
+
+export function isPptxNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  return (
+    getExtension(node.name) === 'pptx' ||
+    node.mimeType === 'application/vnd.openxmlformats-officedocument.presentationml.presentation'
+  );
+}
+
+export function isOfficeNode(node: VfsNode): boolean {
+  return isDocxNode(node) || isXlsxNode(node) || isPptxNode(node);
+}
+
 export function getAssociatedApp(node: VfsNode): AppId {
   if (node.type === 'folder') return 'files';
   if (isHwpNode(node)) return 'hwp';
+  if (isDocxNode(node)) return 'word';
+  if (isXlsxNode(node)) return 'excel';
+  if (isPptxNode(node)) return 'powerpoint';
   if (isImageNode(node) || isAudioOrVideoNode(node)) return 'media';
   if (isDataOrPdfNode(node)) return 'viewer';
   return 'editor';

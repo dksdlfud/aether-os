@@ -438,9 +438,15 @@ export const useVfsStore = create<VfsState>((set, get) => ({
         mime === 'application/x-hwp' ||
         mime === 'application/hwp+zip' ||
         mime === 'application/haansofthwp' ||
+        mime === 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' ||
+        mime === 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet' ||
+        mime === 'application/vnd.openxmlformats-officedocument.presentationml.presentation' ||
         lowerName.endsWith('.hwp') ||
         lowerName.endsWith('.hwpx') ||
-        lowerName.endsWith('.hml');
+        lowerName.endsWith('.hml') ||
+        lowerName.endsWith('.docx') ||
+        lowerName.endsWith('.xlsx') ||
+        lowerName.endsWith('.pptx');
 
       const content = isBinary ? await readFileAsDataUrl(file) : await file.text();
       await get().writeFile(destPath, content, mime);

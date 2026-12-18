@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { AlertCircle, Loader2 } from 'lucide-react';
+import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { CalculatorApp } from './apps/calculator/CalculatorApp';
 import { CodePadApp } from './apps/editor/CodePadApp';
 import { FilesApp } from './apps/files/FilesApp';
@@ -26,12 +27,109 @@ import { useVfsStore } from './os/store/useVfsStore';
 import { useWindowStore } from './os/store/useWindowStore';
 import type { WindowInstance } from './os/types';
 
+const WordApp = lazy(() => import('./apps/office/WordApp'));
+const ExcelApp = lazy(() => import('./apps/office/ExcelApp'));
+const PowerPointApp = lazy(() => import('./apps/office/PowerPointApp'));
+
+class OfficeErrorBoundary extends Component<
+  { label: string; children: ReactNode },
+  { hasError: boolean; message: string; retryKey: number }
+> {
+  state = { hasError: false, message: '', retryKey: 0 };
+
+  static getDerivedStateFromError(error: Error) {
+    return { hasError: true, message: error.message || '엔진을 불러오지 못했습니다.' };
+  }
+
+  componentDidCatch(_error: Error, _info: ErrorInfo) {
+    // Error is displayed inside the app window without crashing the OS shell
+  }
+
+  render() {
+    if (this.state.hasError) {
+      return (
+        <div
+          style={{
+            width: '100%',
+            height: '100%',
+            display: 'flex',
+            flexDirection: 'column',
+            alignItems: 'center',
+            justifyContent: 'center',
+            gap: 10,
+            padding: 24,
+            background: 'var(--surface-window)',
+            color: 'var(--text-primary)',
+            textAlign: 'center',
+          }}
+        >
+          <AlertCircle size={26} color="#f59e0b" />
+          <div style={{ fontSize: 14, fontWeight: 600 }}>{this.props.label} 로드 실패</div>
+          <div style={{ fontSize: 12, color: 'var(--text-secondary)', maxWidth: 420 }}>
+            {this.state.message}
+          </div>
+          <button
+            type="button"
+            className="os-btn os-btn-primary"
+            onClick={() =>
+              this.setState((prev) => ({ hasError: false, message: '', retryKey: prev.retryKey + 1 }))
+            }
+          >
+            다시 시도
+          </button>
+        </div>
+      );
+    }
+    return <Suspense key={this.state.retryKey} fallback={<OfficeLoadingFallback label={this.props.label} />}>{this.props.children}</Suspense>;
+  }
+}
+
+function OfficeLoadingFallback({ label }: { label: string }) {
+  return (
+    <div
+      style={{
+        width: '100%',
+        height: '100%',
+        display: 'flex',
+        flexDirection: 'column',
+        alignItems: 'center',
+        justifyContent: 'center',
+        gap: 10,
+        background: 'var(--surface-window)',
+        color: 'var(--text-secondary)',
+        fontSize: 13,
+      }}
+    >
+      <Loader2 size={22} className="spin" />
+      <span>{label} 엔진을 불러오는 중...</span>
+    </div>
+  );
+}
+
 function renderWindowContent(win: WindowInstance) {
   switch (win.appId) {
     case 'files':
       return <FilesApp win={win} />;
     case 'hwp':
       return <HangulApp win={win} />;
+    case 'word':
+      return (
+        <OfficeErrorBoundary label="워드 (DOCX)">
+          <WordApp win={win} />
+        </OfficeErrorBoundary>
+      );
+    case 'excel':
+      return (
+        <OfficeErrorBoundary label="엑셀 (XLSX)">
+          <ExcelApp win={win} />
+        </OfficeErrorBoundary>
+      );
+    case 'powerpoint':
+      return (
+        <OfficeErrorBoundary label="파워포인트 (PPTX)">
+          <PowerPointApp win={win} />
+        </OfficeErrorBoundary>
+      );
     case 'editor':
       return <CodePadApp win={win} />;
     case 'terminal':

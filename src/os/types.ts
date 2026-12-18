@@ -18,6 +18,9 @@ export interface VfsNode {
 export type AppId =
   | 'files'
   | 'hwp'
+  | 'word'
+  | 'excel'
+  | 'powerpoint'
   | 'editor'
   | 'terminal'
   | 'viewer'

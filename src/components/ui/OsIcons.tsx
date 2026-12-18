@@ -23,9 +23,12 @@ import type { AppId, VfsNode } from '../../os/types';
 import {
   getExtension,
   isAudioOrVideoNode,
+  isDocxNode,
   isEncryptedNode,
   isHwpNode,
   isImageNode,
+  isPptxNode,
+  isXlsxNode,
 } from '../../os/vfs/pathUtils';
 
 export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: number }) {
@@ -50,6 +53,24 @@ export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: num
             한
           </span>
         );
+      case 'word':
+      case 'excel':
+      case 'powerpoint': {
+        const letter = appId === 'word' ? 'W' : appId === 'excel' ? 'X' : 'P';
+        return (
+          <span
+            style={{
+              fontWeight: 800,
+              fontSize: Math.round(size * 0.48),
+              lineHeight: 1,
+              letterSpacing: '-0.03em',
+              fontFamily: 'var(--font-sans)',
+            }}
+          >
+            {letter}
+          </span>
+        );
+      }
       case 'editor':
         return <Code2 size={iconSize} strokeWidth={2} />;
       case 'terminal':
@@ -151,6 +172,28 @@ export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number
         }}
       >
         한
+      </span>
+    );
+  }
+
+  if (isDocxNode(node) || isXlsxNode(node) || isPptxNode(node)) {
+    const letter = isDocxNode(node) ? 'W' : isXlsxNode(node) ? 'X' : 'P';
+    const bg = isDocxNode(node) ? '#1e40af' : isXlsxNode(node) ? '#166534' : '#9a3412';
+    const fg = isDocxNode(node) ? '#dbeafe' : isXlsxNode(node) ? '#dcfce7' : '#ffedd5';
+    return (
+      <span
+        className="app-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: bg,
+          color: fg,
+          fontWeight: 800,
+          fontSize: Math.round(size * 0.46),
+          lineHeight: 1,
+        }}
+      >
+        {letter}
       </span>
     );
   }
