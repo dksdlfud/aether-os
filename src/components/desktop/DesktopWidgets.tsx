@@ -39,7 +39,7 @@ function DraggableWidgetCard({
     pos.x < 0
       ? Math.max(16, (typeof window !== 'undefined' ? window.innerWidth : 1280) - width - defaultRightOffset)
       : Math.min(pos.x, Math.max(16, (typeof window !== 'undefined' ? window.innerWidth : 1280) - width - 12));
-  const resolvedY = Math.max(44, pos.y || defaultY);
+  const resolvedY = Math.max(16, pos.y || defaultY);
 
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -55,8 +55,8 @@ function DraggableWidgetCard({
     let latest = { x: origX, y: origY };
 
     const onMove = (ev: MouseEvent) => {
-      const nx = Math.max(10, Math.min(window.innerWidth - width - 10, origX + (ev.clientX - startX)));
-      const ny = Math.max(42, Math.min(window.innerHeight - 120, origY + (ev.clientY - startY)));
+      const nx = Math.max(12, Math.min(window.innerWidth - width - 12, origX + (ev.clientX - startX)));
+      const ny = Math.max(16, Math.min(window.innerHeight - 130, origY + (ev.clientY - startY)));
       latest = { x: nx, y: ny };
       setDragPos(latest);
     };
@@ -84,10 +84,10 @@ function DraggableWidgetCard({
         left: activeX,
         top: activeY,
         width,
-        borderRadius: 16,
-        padding: '11px 13px 13px',
+        borderRadius: 22,
+        padding: '14px 16px 16px',
         zIndex: 8,
-        boxShadow: '0 14px 34px rgba(0, 0, 0, 0.34), inset 0 1px 0 rgba(255,255,255,0.12)',
+        boxShadow: '0 10px 28px rgba(0, 0, 0, 0.24)',
         color: 'var(--text-primary)',
       }}
     >

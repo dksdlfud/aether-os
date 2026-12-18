@@ -5,20 +5,20 @@ import type { AppId, SnapZone, WindowBounds, WindowInstance, WindowPayload } fro
 import { playUiClick } from '../vfs/audioSynth';
 import { useSystemStore } from './useSystemStore';
 
-const TOPBAR_HEIGHT = 34;
-const DOCK_RESERVE = 78;
+const TOPBAR_HEIGHT = 0;
+const DOCK_RESERVE = 58;
 
 export function computeSnapBounds(zone: Exclude<SnapZone, null>): WindowBounds {
   const vw = typeof window !== 'undefined' ? window.innerWidth : 1280;
   const vh = (typeof window !== 'undefined' ? window.innerHeight : 800) - TOPBAR_HEIGHT - DOCK_RESERVE;
-  const top = TOPBAR_HEIGHT + 6;
-  const availH = Math.max(320, vh - 8);
+  const top = 6;
+  const availH = Math.max(320, vh - 12);
   const halfW = Math.floor((vw - 18) / 2);
   const halfH = Math.floor((availH - 6) / 2);
 
   switch (zone) {
     case 'top':
-      return { x: 6, y: top, width: vw - 12, height: availH };
+      return { x: 0, y: 0, width: vw, height: vh };
     case 'left':
       return { x: 6, y: top, width: halfW, height: availH };
     case 'right':

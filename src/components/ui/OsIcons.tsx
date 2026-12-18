@@ -78,6 +78,7 @@ export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: num
         width: size,
         height: size,
         background: def.accentBg,
+        color: def.accentFg,
       }}
     >
       {renderGlyph()}

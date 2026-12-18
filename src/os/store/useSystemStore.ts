@@ -159,11 +159,11 @@ const DEFAULT_KANBAN: KanbanCard[] = [
 
 export const DEFAULT_WIDGETS: DesktopWidgetsConfig = {
   showClock: true,
-  showPomodoro: true,
+  showPomodoro: false,
   showTodo: false,
-  clockPos: { x: -1, y: 54 },
-  pomodoroPos: { x: -1, y: 204 },
-  todoPos: { x: -1, y: 404 },
+  clockPos: { x: -1, y: 24 },
+  pomodoroPos: { x: -1, y: 164 },
+  todoPos: { x: -1, y: 344 },
 };
 
 export const useSystemStore = create<SystemState>()(
@@ -256,13 +256,16 @@ export const useSystemStore = create<SystemState>()(
           contextMenu: null,
         }),
       setCalendarOpen: (open) =>
-        set({
+        set((s) => ({
           calendarOpen: open,
           controlCenterOpen: false,
           notificationCenterOpen: false,
           startMenuOpen: false,
           contextMenu: null,
-        }),
+          notifications: open
+            ? s.notifications.map((n) => ({ ...n, read: true }))
+            : s.notifications,
+        })),
       setNotificationCenterOpen: (open) =>
         set((s) => ({
           notificationCenterOpen: open,
@@ -310,11 +313,11 @@ export const useSystemStore = create<SystemState>()(
         const menuWidth = 232;
         const menuHeight = items.length * 35 + 20;
         const clampedX = Math.min(x, window.innerWidth - menuWidth - 12);
-        const clampedY = Math.min(y, window.innerHeight - menuHeight - 16);
+        const clampedY = Math.min(y, window.innerHeight - menuHeight - 68);
         set({
           contextMenu: {
             x: Math.max(8, clampedX),
-            y: Math.max(38, clampedY),
+            y: Math.max(8, clampedY),
             items,
           },
         });

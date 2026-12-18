@@ -161,7 +161,7 @@ export function DesktopCanvas() {
     const el = iconRefs.current[item.path];
     if (!el) return;
     const canvasEl = document.getElementById('desktop-canvas');
-    const canvasRect = canvasEl?.getBoundingClientRect() ?? { left: 0, top: 34, width: window.innerWidth, height: window.innerHeight - 34 };
+    const canvasRect = canvasEl?.getBoundingClientRect() ?? { left: 0, top: 0, width: window.innerWidth, height: window.innerHeight - 58 };
     const itemRect = el.getBoundingClientRect();
 
     const startX = e.clientX;

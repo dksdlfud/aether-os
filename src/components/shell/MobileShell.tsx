@@ -13,7 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import React, { useEffect, useState } from 'react';
-import { APP_DEFINITIONS, DOCK_APPS } from '../../os/registry/apps';
+import { ALL_APPS, APP_CATEGORIES, APP_DEFINITIONS } from '../../os/registry/apps';
 import { useDriveSyncStore } from '../../os/store/useDriveSyncStore';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
@@ -229,48 +229,57 @@ export function MobileShell({
             )}
           </div>
 
-          {/* Mobile App Launcher Grid */}
-          <div
-            style={{
-              display: 'grid',
-              gridTemplateColumns: 'repeat(auto-fill, minmax(78px, 1fr))',
-              gap: '16px 12px',
-            }}
-          >
-            {DOCK_APPS.map((appId) => {
-              const def = APP_DEFINITIONS[appId];
+          {/* Categorized Mobile App Launcher */}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 18 }}>
+            {APP_CATEGORIES.map((cat) => {
+              const catApps = ALL_APPS.filter((id) => APP_DEFINITIONS[id].category === cat.id);
               return (
-                <button
-                  key={appId}
-                  type="button"
-                  onClick={() => {
-                    setShowSwitcher(false);
-                    openApp(appId);
-                  }}
-                  style={{
-                    display: 'flex',
-                    flexDirection: 'column',
-                    alignItems: 'center',
-                    gap: 7,
-                    border: 'none',
-                    background: 'transparent',
-                    color: '#f8fafc',
-                    cursor: 'pointer',
-                    padding: '6px 2px',
-                  }}
+                <div
+                  key={cat.id}
+                  className="os-glass"
+                  style={{ borderRadius: 22, padding: '14px 14px 16px' }}
                 >
-                  <AppSquircleIcon appId={appId} size={54} />
-                  <span
+                  <div style={{ fontSize: 12.5, fontWeight: 700, marginBottom: 12, paddingLeft: 4 }}>
+                    {cat.label}
+                  </div>
+                  <div
                     style={{
-                      fontSize: 12,
-                      fontWeight: 600,
-                      textShadow: '0 1px 4px rgba(0,0,0,0.8)',
-                      textAlign: 'center',
+                      display: 'grid',
+                      gridTemplateColumns: 'repeat(4, minmax(0, 1fr))',
+                      gap: '12px 8px',
                     }}
                   >
-                    {def.name}
-                  </span>
-                </button>
+                    {catApps.map((appId) => {
+                      const def = APP_DEFINITIONS[appId];
+                      return (
+                        <button
+                          key={appId}
+                          type="button"
+                          onClick={() => {
+                            setShowSwitcher(false);
+                            openApp(appId);
+                          }}
+                          style={{
+                            display: 'flex',
+                            flexDirection: 'column',
+                            alignItems: 'center',
+                            gap: 6,
+                            border: 'none',
+                            background: 'transparent',
+                            color: 'var(--text-primary)',
+                            cursor: 'pointer',
+                            padding: '4px 2px',
+                          }}
+                        >
+                          <AppSquircleIcon appId={appId} size={46} />
+                          <span style={{ fontSize: 11.5, fontWeight: 600, textAlign: 'center' }}>
+                            {def.shortName}
+                          </span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </div>
               );
             })}
           </div>

@@ -77,7 +77,7 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
           onClick={() => setTab('appearance')}
         >
           <Palette size={15} />
-          <span>테마 및 Dock</span>
+          <span>테마 및 화면</span>
         </button>
         <button
           type="button"

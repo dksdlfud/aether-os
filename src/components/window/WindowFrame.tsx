@@ -1,4 +1,4 @@
-import { Columns2, Maximize2, Minus, PanelLeft, PanelRight, X } from 'lucide-react';
+import { Copy, Minus, Square, X } from 'lucide-react';
 import React, { useRef, useState } from 'react';
 import { useWindowStore } from '../../os/store/useWindowStore';
 import type { SnapZone, WindowInstance } from '../../os/types';
@@ -8,15 +8,15 @@ type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
 function detectSnapZone(clientX: number, clientY: number): SnapZone {
   const vw = window.innerWidth;
-  const vh = window.innerHeight;
+  const vh = window.innerHeight - 58;
   const edge = 20;
   const corner = 72;
 
-  if (clientX <= edge && clientY <= 34 + corner) return 'tl';
-  if (clientX >= vw - edge && clientY <= 34 + corner) return 'tr';
+  if (clientX <= edge && clientY <= corner) return 'tl';
+  if (clientX >= vw - edge && clientY <= corner) return 'tr';
   if (clientX <= edge && clientY >= vh - corner) return 'bl';
   if (clientX >= vw - edge && clientY >= vh - corner) return 'br';
-  if (clientY <= 38) return 'top';
+  if (clientY <= 10) return 'top';
   if (clientX <= edge) return 'left';
   if (clientX >= vw - edge) return 'right';
   return null;
@@ -92,7 +92,7 @@ export function WindowFrame({
 
       if (!origin.wasSnapped) {
         const nextX = Math.max(-win.width + 120, Math.min(window.innerWidth - 120, origin.winX + dx));
-        const nextY = Math.max(34, Math.min(window.innerHeight - 80, origin.winY + dy));
+        const nextY = Math.max(0, Math.min(window.innerHeight - 96, origin.winY + dy));
         updateWindowBounds(win.id, { x: nextX, y: nextY });
 
         const detected = detectSnapZone(ev.clientX, ev.clientY);
@@ -152,7 +152,7 @@ export function WindowFrame({
       if (dir.includes('n')) {
         const candidateH = init.height - dy;
         const candidateY = init.y + dy;
-        if (candidateH >= win.minHeight && candidateY >= 34) {
+        if (candidateH >= win.minHeight && candidateY >= 0) {
           height = candidateH;
           y = candidateY;
         }
@@ -178,9 +178,9 @@ export function WindowFrame({
       id={`os-window-${win.id}`}
       aria-label={win.title}
       aria-hidden={win.isMinimized || undefined}
-      className={`os-window ${isFocused ? 'is-focused' : ''} ${win.snapZone ? 'is-snapped' : ''} ${
-        isDragging ? 'is-dragging' : ''
-      }`}
+      className={`os-window ${isFocused ? 'is-focused' : ''} ${
+        win.isMaximized ? 'is-maximized' : ''
+      } ${win.snapZone ? 'is-snapped' : ''} ${isDragging ? 'is-dragging' : ''}`}
       style={{
         display: win.isMinimized ? 'none' : 'flex',
         left: win.x,
@@ -201,80 +201,53 @@ export function WindowFrame({
           />
         ))}
 
-      {/* Window Titlebar */}
+      {/* Windows 11 + M3 Window Titlebar */}
       <header
         className="window-titlebar"
         onMouseDown={handleTitleMouseDown}
         onDoubleClick={() => toggleMaximize(win.id)}
       >
-        <div className="traffic-lights">
-          <button
-            type="button"
-            id={`btn-close-${win.id}`}
-            className="traffic-btn traffic-close"
-            title="닫기"
-            onClick={(e) => {
-              e.stopPropagation();
-              closeWindow(win.id);
-            }}
-          >
-            <X size={8.5} strokeWidth={3} />
-          </button>
+        <div className="window-title-left">
+          <AppSquircleIcon appId={win.appId} size={20} />
+          <span>{win.title}</span>
+        </div>
+
+        <div className="win-caption-controls">
           <button
             type="button"
             id={`btn-min-${win.id}`}
-            className="traffic-btn traffic-min"
+            className="win-caption-btn"
             title="최소화"
             onClick={(e) => {
               e.stopPropagation();
               minimizeWindow(win.id);
             }}
           >
-            <Minus size={8.5} strokeWidth={3} />
+            <Minus size={14} />
           </button>
           <button
             type="button"
             id={`btn-max-${win.id}`}
-            className="traffic-btn traffic-max"
+            className="win-caption-btn"
             title={win.isMaximized ? '원래 크기로' : '최대화'}
             onClick={(e) => {
               e.stopPropagation();
               toggleMaximize(win.id);
             }}
           >
-            <Maximize2 size={7.5} strokeWidth={3} />
-          </button>
-        </div>
-
-        <div className="window-title-center">
-          <AppSquircleIcon appId={win.appId} size={18} />
-          <span>{win.title}</span>
-        </div>
-
-        <div className="window-snap-actions">
-          <button
-            type="button"
-            className="win-tool-btn"
-            title="왼쪽 절반 분할"
-            onClick={() => snapWindow(win.id, 'left')}
-          >
-            <PanelLeft size={13.5} />
+            {win.isMaximized ? <Copy size={12.5} /> : <Square size={12.5} />}
           </button>
           <button
             type="button"
-            className="win-tool-btn"
-            title="오른쪽 절반 분할"
-            onClick={() => snapWindow(win.id, 'right')}
+            id={`btn-close-${win.id}`}
+            className="win-caption-btn is-close"
+            title="닫기"
+            onClick={(e) => {
+              e.stopPropagation();
+              closeWindow(win.id);
+            }}
           >
-            <PanelRight size={13.5} />
-          </button>
-          <button
-            type="button"
-            className="win-tool-btn"
-            title={win.isMaximized ? '창 복원' : '전체 화면 분할'}
-            onClick={() => toggleMaximize(win.id)}
-          >
-            <Columns2 size={13.5} />
+            <X size={15} />
           </button>
         </div>
       </header>

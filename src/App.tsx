@@ -12,13 +12,12 @@ import { DataViewerApp } from './apps/viewer/DataViewerApp';
 import { WhiteboardApp } from './apps/whiteboard/WhiteboardApp';
 import { DesktopCanvas } from './components/desktop/DesktopCanvas';
 import { DesktopWidgets } from './components/desktop/DesktopWidgets';
-import { Dock } from './components/shell/Dock';
 import { LockScreen } from './components/shell/LockScreen';
 import { MobileShell } from './components/shell/MobileShell';
 import { ContextMenuOverlay, ToastOverlay } from './components/shell/Overlays';
 import { SpotlightModal } from './components/shell/SpotlightModal';
 import { SystemModals } from './components/shell/SystemModals';
-import { TopBar } from './components/shell/TopBar';
+import { Taskbar } from './components/shell/Taskbar';
 import { SnapPreviewOverlay } from './components/window/SnapPreviewOverlay';
 import { WindowFrame } from './components/window/WindowFrame';
 import { useDriveSyncStore } from './os/store/useDriveSyncStore';
@@ -65,7 +64,6 @@ export function App() {
   const initVfs = useVfsStore((s) => s.initVfs);
 
   const windows = useWindowStore((s) => s.windows);
-  const openApp = useWindowStore((s) => s.openApp);
   const hasInitializedSession = useWindowStore((s) => s.hasInitializedSession);
   const markSessionInitialized = useWindowStore((s) => s.markSessionInitialized);
 
@@ -89,18 +87,14 @@ export function App() {
   const isMobileShell =
     shellMode === 'mobile' || (shellMode === 'auto' && viewportW < 768);
 
-  // Only open the initial Welcome Guide on the very first boot when no prior window session exists
   useEffect(() => {
     if (isReady && !bootedRef.current) {
       bootedRef.current = true;
-      if (!hasInitializedSession && windows.length === 0) {
+      if (!hasInitializedSession) {
         markSessionInitialized();
-        if (!isMobileShell) {
-          openApp('editor', { filePath: '/Desktop/시작 가이드.md' }, 'CodePad — 시작 가이드.md');
-        }
       }
     }
-  }, [hasInitializedSession, isMobileShell, isReady, markSessionInitialized, openApp, windows.length]);
+  }, [hasInitializedSession, isReady, markSessionInitialized]);
 
   // Start Google Drive local-first auto-sync watcher once VFS is loaded
   useEffect(() => {
@@ -122,7 +116,6 @@ export function App() {
         <MobileShell renderApp={renderWindowContent} />
       ) : (
         <>
-          <TopBar />
           <DesktopCanvas />
           <DesktopWidgets />
           <SnapPreviewOverlay />
@@ -133,7 +126,7 @@ export function App() {
             </WindowFrame>
           ))}
 
-          <Dock />
+          <Taskbar />
         </>
       )}
 
