@@ -26,6 +26,7 @@ interface SystemState {
   lockPasscode: string;
   isLocked: boolean;
   shellMode: ShellModePreference;
+  desktopSnapToGrid: boolean;
 
   spotlightOpen: boolean;
   controlCenterOpen: boolean;
@@ -54,6 +55,7 @@ interface SystemState {
   setUsername: (name: string) => void;
   setLockPasscode: (code: string) => void;
   setShellMode: (mode: ShellModePreference) => void;
+  setDesktopSnapToGrid: (enabled: boolean) => void;
   lockScreen: () => void;
   unlockScreen: (code?: string) => boolean;
 
@@ -179,6 +181,7 @@ export const useSystemStore = create<SystemState>()(
       lockPasscode: '',
       isLocked: false,
       shellMode: 'auto',
+      desktopSnapToGrid: true,
 
       spotlightOpen: false,
       controlCenterOpen: false,
@@ -216,6 +219,7 @@ export const useSystemStore = create<SystemState>()(
       setUsername: (username) => set({ username }),
       setLockPasscode: (lockPasscode) => set({ lockPasscode }),
       setShellMode: (shellMode) => set({ shellMode }),
+      setDesktopSnapToGrid: (desktopSnapToGrid) => set({ desktopSnapToGrid }),
       lockScreen: () =>
         set({
           isLocked: true,
@@ -425,6 +429,7 @@ export const useSystemStore = create<SystemState>()(
         username: state.username,
         lockPasscode: state.lockPasscode,
         shellMode: state.shellMode,
+        desktopSnapToGrid: state.desktopSnapToGrid,
         notes: state.notes,
         kanbanCards: state.kanbanCards,
         widgets: state.widgets,

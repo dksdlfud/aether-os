@@ -564,7 +564,14 @@ select {
   align-items: center;
   gap: 6px;
   cursor: default;
-  transition: background 0.14s ease, border-color 0.14s ease;
+  transition: background 0.14s ease, border-color 0.14s ease,
+    left 0.22s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+}
+.desktop-icon-item.is-dragging {
+  transition: background 0.14s ease, border-color 0.14s ease !important;
+  opacity: 0.92;
+  transform: scale(1.03);
 }
 .desktop-icon-item:hover {
   background: rgba(255, 255, 255, 0.12);
@@ -572,6 +579,32 @@ select {
 .desktop-icon-item.is-selected {
   background: rgba(59, 130, 246, 0.28);
   border-color: rgba(147, 197, 253, 0.55);
+}
+
+.desktop-grid-overlay {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  z-index: 1;
+}
+
+.desktop-grid-cell-guide {
+  position: absolute;
+  border-radius: 10px;
+  border: 1px dashed rgba(255, 255, 255, 0.18);
+  background: rgba(255, 255, 255, 0.025);
+  transition: opacity 0.15s ease;
+}
+
+.desktop-grid-target {
+  position: absolute;
+  border-radius: 10px;
+  border: 1.5px solid rgba(10, 132, 255, 0.9);
+  background: rgba(10, 132, 255, 0.18);
+  box-shadow: 0 0 0 1px rgba(255, 255, 255, 0.2) inset, 0 4px 16px rgba(10, 132, 255, 0.22);
+  pointer-events: none;
+  z-index: 2;
+  transition: left 0.14s cubic-bezier(0.22, 1, 0.36, 1), top 0.14s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .desktop-icon-label {
@@ -629,7 +662,7 @@ select {
 }
 
 /* ==========================================================================
-   Aero Snap Preview Overlay & Windows 11 + M3 Window Frame
+   Aero Snap Preview Overlay & macOS Window Frame
    ========================================================================== */
 .snap-preview-ghost {
   position: fixed;
@@ -639,7 +672,7 @@ select {
   border: 2px solid var(--accent);
   backdrop-filter: blur(8px);
   pointer-events: none;
-  transition: all 0.16s var(--ease-m3-decel);
+  transition: all 0.2s cubic-bezier(0.22, 1, 0.36, 1);
 }
 
 .os-window {
@@ -651,7 +684,13 @@ select {
   border: 1px solid var(--border-subtle);
   box-shadow: var(--shadow-window-inactive);
   overflow: hidden;
-  animation: windowOpen 0.18s var(--ease-m3-decel);
+  animation: windowOpen 0.24s cubic-bezier(0.22, 1.08, 0.36, 1);
+  transition: left 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    top 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    width 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    height 0.26s cubic-bezier(0.22, 1, 0.36, 1),
+    border-radius 0.22s ease,
+    box-shadow 0.22s ease;
 }
 .os-window.is-focused {
   background: var(--surface-window);
@@ -662,10 +701,6 @@ select {
   border-radius: 0;
   border: none;
 }
-.os-window.is-snapped {
-  transition: left 0.18s var(--ease-m3-decel), top 0.18s var(--ease-m3-decel),
-    width 0.18s var(--ease-m3-decel), height 0.18s var(--ease-m3-decel);
-}
 .os-window.is-dragging {
   transition: none !important;
 }
@@ -673,7 +708,7 @@ select {
 @keyframes windowOpen {
   from {
     opacity: 0;
-    transform: scale(0.97) translateY(6px);
+    transform: scale(0.95) translateY(8px);
   }
   to {
     opacity: 1;
@@ -1581,9 +1616,6 @@ body.os-window-dragging iframe {
   align-items: center;
   justify-content: center;
   flex-shrink: 0;
-  transition: width 0.12s cubic-bezier(0.22, 1, 0.36, 1),
-    height 0.12s cubic-bezier(0.22, 1, 0.36, 1),
-    transform 0.12s cubic-bezier(0.22, 1, 0.36, 1);
   will-change: transform, width, height;
 }
 .mac-dock-item:active {
@@ -2161,4 +2193,594 @@ body.os-window-dragging iframe {
 
 .toast-card {
   border-radius: 14px;
+}
+
+
+/* ==========================================================================
+   University-Grade macOS Sonoma Scientific Calculator
+   ========================================================================== */
+.sci-calc-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface-window);
+  color: var(--text-primary);
+  user-select: none;
+  overflow: hidden;
+}
+
+.sci-calc-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 8px 12px;
+  border-bottom: 1px solid var(--border-subtle);
+  background: var(--surface-toolbar);
+  flex-shrink: 0;
+}
+
+.sci-calc-segmented {
+  display: inline-flex;
+  background: rgba(120, 120, 128, 0.18);
+  padding: 2px;
+  border-radius: 7px;
+  gap: 2px;
+}
+
+.sci-seg-btn {
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-size: 11.5px;
+  font-weight: 600;
+  padding: 4px 10px;
+  border-radius: 5.5px;
+  cursor: pointer;
+  transition: background 0.14s ease, color 0.14s ease;
+}
+.sci-seg-btn:hover {
+  color: var(--text-primary);
+}
+.sci-seg-btn.is-active {
+  background: var(--surface-card);
+  color: var(--text-primary);
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.18);
+}
+
+.sci-calc-top-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sci-pill-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 4px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  transition: background 0.12s ease, color 0.12s ease, border-color 0.12s ease;
+}
+.sci-pill-btn:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+.sci-pill-btn.is-accent {
+  background: var(--accent);
+  color: #ffffff;
+  border-color: transparent;
+}
+
+.sci-calc-main {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.sci-calc-left {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  gap: 8px;
+  min-width: 0;
+}
+
+.sci-display-panel {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 8px 12px 10px;
+  border-radius: 9px;
+  background: rgba(0, 0, 0, 0.18);
+  border: 1px solid var(--border-subtle);
+}
+[data-theme='light'] .sci-display-panel {
+  background: #f5f5f7;
+}
+
+.sci-formula-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.sci-formula-input {
+  flex: 1;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-size: 13px;
+  text-align: right;
+  outline: none;
+  user-select: text;
+}
+
+.sci-mem-badge {
+  font-size: 10px;
+  font-weight: 700;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: #ff9f0a;
+  color: #ffffff;
+}
+
+.sci-result-readout {
+  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  font-size: 30px;
+  font-weight: 300;
+  letter-spacing: -0.02em;
+  text-align: right;
+  color: var(--text-primary);
+  white-space: nowrap;
+  overflow-x: auto;
+  line-height: 1.15;
+  user-select: text;
+}
+
+.sci-error-text {
+  font-size: 13px;
+  font-weight: 500;
+  color: #ff453a;
+}
+
+.sci-quick-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+  margin-top: 2px;
+}
+
+.sci-chip {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  color: var(--text-secondary);
+  font-size: 11px;
+  font-weight: 600;
+  padding: 2px 7px;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.sci-chip:hover {
+  color: var(--text-primary);
+  background: var(--surface-hover);
+}
+
+.sci-keypad-grid {
+  flex: 1;
+  display: grid;
+  grid-template-columns: repeat(10, minmax(0, 1fr));
+  grid-template-rows: repeat(5, minmax(0, 1fr));
+  gap: 5px;
+}
+
+.sci-key {
+  border: none;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 500;
+  cursor: pointer;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  transition: filter 0.1s ease, transform 0.08s ease;
+}
+.sci-key:active {
+  transform: scale(0.95);
+  filter: brightness(1.12);
+}
+
+.sci-key.is-fn {
+  background: rgba(120, 120, 128, 0.22);
+  color: var(--text-primary);
+  font-size: 12px;
+}
+.sci-key.is-fn:hover {
+  background: rgba(120, 120, 128, 0.32);
+}
+.sci-key.is-fn.is-toggled {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.sci-key.is-util {
+  background: rgba(160, 160, 170, 0.32);
+  color: var(--text-primary);
+  font-weight: 600;
+}
+.sci-key.is-util:hover {
+  background: rgba(160, 160, 170, 0.44);
+}
+
+.sci-key.is-num {
+  background: rgba(95, 95, 102, 0.48);
+  color: #ffffff;
+  font-size: 16px;
+  font-weight: 500;
+}
+.sci-key.is-num:hover {
+  background: rgba(115, 115, 122, 0.58);
+}
+[data-theme='light'] .sci-key.is-num {
+  background: #ffffff;
+  color: #1d1d1f;
+  border: 1px solid rgba(0, 0, 0, 0.09);
+}
+[data-theme='light'] .sci-key.is-num:hover {
+  background: #f0f0f2;
+}
+
+.sci-key.is-zero {
+  grid-column: span 2;
+}
+
+.sci-key.is-op {
+  background: #ff9f0a;
+  color: #ffffff;
+  font-size: 18px;
+  font-weight: 600;
+}
+.sci-key.is-op:hover {
+  background: #ffb340;
+}
+
+.sci-history-drawer {
+  width: 200px;
+  border-left: 1px solid var(--border-subtle);
+  background: var(--surface-sidebar);
+  display: flex;
+  flex-direction: column;
+  padding: 10px;
+  gap: 8px;
+  overflow-y: auto;
+}
+
+.sci-history-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11.5px;
+  font-weight: 700;
+  color: var(--text-secondary);
+}
+
+.sci-link-btn {
+  border: none;
+  background: transparent;
+  color: var(--accent);
+  font-size: 11px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.sci-history-empty {
+  font-size: 11.5px;
+  color: var(--text-muted);
+  text-align: center;
+  padding: 20px 6px;
+}
+
+.sci-history-list {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sci-history-item {
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  border-radius: 6px;
+  padding: 6px 8px;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-end;
+  gap: 2px;
+  cursor: pointer;
+  text-align: right;
+}
+.sci-history-item:hover {
+  border-color: var(--accent);
+}
+.sci-history-expr {
+  font-size: 11px;
+  color: var(--text-secondary);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  word-break: break-all;
+}
+.sci-history-res {
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+}
+
+/* Calculus & Graph Mode */
+.sci-calculus-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+}
+
+.sci-calc-controls-row {
+  display: flex;
+  gap: 8px;
+  align-items: flex-end;
+}
+
+.sci-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.sci-preset-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 6px;
+}
+
+.sci-check-label {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 11.5px;
+  color: var(--text-secondary);
+  cursor: pointer;
+}
+
+.sci-graph-box {
+  position: relative;
+  flex: 1;
+  min-height: 190px;
+  border-radius: 9px;
+  border: 1px solid var(--border-subtle);
+  overflow: hidden;
+}
+
+.sci-graph-canvas {
+  width: 100%;
+  height: 100%;
+  display: block;
+  cursor: crosshair;
+}
+
+.sci-graph-tools {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  display: flex;
+  gap: 4px;
+}
+
+.sci-graph-coord {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 11px;
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: rgba(20, 20, 22, 0.78);
+  color: #f5f5f7;
+  pointer-events: none;
+}
+
+.sci-cas-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sci-cas-card {
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+}
+.sci-cas-card.is-error {
+  grid-column: span 3;
+  color: #ff453a;
+  font-size: 12px;
+}
+.sci-cas-label {
+  font-size: 10.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-transform: uppercase;
+  letter-spacing: 0.02em;
+}
+.sci-cas-val {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-all;
+  user-select: text;
+}
+.sci-cas-sub {
+  font-size: 10.5px;
+  color: var(--text-secondary);
+}
+
+/* Matrix Mode */
+.sci-matrix-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 10px 12px 12px;
+  gap: 10px;
+  overflow-y: auto;
+}
+
+.sci-matrix-toolbar {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+
+.sci-matrices-pair {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.sci-matrix-box {
+  padding: 10px;
+  border-radius: 8px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sci-matrix-grid {
+  display: grid;
+  gap: 5px;
+}
+
+.sci-matrix-cell {
+  width: 100%;
+  padding: 6px 4px;
+  border-radius: 5px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-window);
+  color: var(--text-primary);
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12.5px;
+  text-align: center;
+  outline: none;
+  user-select: text;
+}
+.sci-matrix-cell:focus {
+  border-color: var(--accent);
+}
+
+.sci-matrix-ops {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.sci-matrix-output {
+  flex: 1;
+  min-height: 110px;
+  padding: 10px 12px;
+  border-radius: 8px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.sci-matrix-pre {
+  margin: 0;
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 12.5px;
+  line-height: 1.5;
+  color: var(--text-primary);
+  white-space: pre-wrap;
+  user-select: text;
+}
+
+/* Units & Base Mode */
+.sci-units-layout {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 12px;
+  overflow-y: auto;
+}
+
+.sci-unit-card {
+  padding: 12px 14px;
+  border-radius: 9px;
+  background: var(--surface-card);
+  border: 1px solid var(--border-subtle);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.sci-unit-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr 1fr;
+  gap: 8px;
+}
+
+.sci-unit-result {
+  padding: 10px 12px;
+  border-radius: 7px;
+  background: rgba(10, 132, 255, 0.12);
+  border: 1px solid rgba(10, 132, 255, 0.28);
+  font-size: 14px;
+  color: var(--text-primary);
+  user-select: text;
+}
+
+.sci-base-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.sci-base-row {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 7px 10px;
+  border-radius: 6px;
+  background: var(--surface-window);
+  border: 1px solid var(--border-subtle);
+  font-size: 11px;
+  color: var(--text-secondary);
+}
+.sci-base-row code {
+  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--text-primary);
+  word-break: break-all;
+  user-select: text;
 }

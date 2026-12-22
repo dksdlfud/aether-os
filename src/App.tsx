@@ -1,6 +1,5 @@
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
-import { CalculatorApp } from './apps/calculator/CalculatorApp';
 import { CodePadApp } from './apps/editor/CodePadApp';
 import { FilesApp } from './apps/files/FilesApp';
 import { HangulApp } from './apps/hwp/HangulApp';
@@ -30,6 +29,7 @@ import { useVfsStore } from './os/store/useVfsStore';
 import { useWindowStore } from './os/store/useWindowStore';
 import type { WindowInstance } from './os/types';
 
+const CalculatorApp = lazy(() => import('./apps/calculator/CalculatorApp'));
 const WordApp = lazy(() => import('./apps/office/WordApp'));
 const ExcelApp = lazy(() => import('./apps/office/ExcelApp'));
 const PowerPointApp = lazy(() => import('./apps/office/PowerPointApp'));
@@ -204,7 +204,11 @@ function renderWindowContent(win: WindowInstance) {
     case 'notes':
       return <NotesApp />;
     case 'calculator':
-      return <CalculatorApp />;
+      return (
+        <OfficeErrorBoundary label="공학용 계산기">
+          <CalculatorApp />
+        </OfficeErrorBoundary>
+      );
     case 'settings':
       return <SettingsApp win={win} />;
   }
