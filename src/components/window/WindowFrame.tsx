@@ -1,6 +1,5 @@
-import { Copy, Minus, Square, X } from 'lucide-react';
 import React, { useRef, useState } from 'react';
-import { useWindowStore } from '../../os/store/useWindowStore';
+import { TOPBAR_HEIGHT, useWindowStore } from '../../os/store/useWindowStore';
 import type { SnapZone, WindowInstance } from '../../os/types';
 import { AppSquircleIcon } from '../ui/OsIcons';
 
@@ -8,15 +7,15 @@ type ResizeDir = 'n' | 's' | 'e' | 'w' | 'ne' | 'nw' | 'se' | 'sw';
 
 function detectSnapZone(clientX: number, clientY: number): SnapZone {
   const vw = window.innerWidth;
-  const vh = window.innerHeight - 58;
+  const vh = window.innerHeight - 78;
   const edge = 20;
   const corner = 72;
 
-  if (clientX <= edge && clientY <= corner) return 'tl';
-  if (clientX >= vw - edge && clientY <= corner) return 'tr';
+  if (clientX <= edge && clientY <= TOPBAR_HEIGHT + corner) return 'tl';
+  if (clientX >= vw - edge && clientY <= TOPBAR_HEIGHT + corner) return 'tr';
   if (clientX <= edge && clientY >= vh - corner) return 'bl';
   if (clientX >= vw - edge && clientY >= vh - corner) return 'br';
-  if (clientY <= 10) return 'top';
+  if (clientY <= TOPBAR_HEIGHT + 8) return 'top';
   if (clientX <= edge) return 'left';
   if (clientX >= vw - edge) return 'right';
   return null;
@@ -30,6 +29,7 @@ export function WindowFrame({
   children: React.ReactNode;
 }) {
   const activeWindowId = useWindowStore((s) => s.activeWindowId);
+  const restoringWindowId = useWindowStore((s) => s.restoringWindowId);
   const focusWindow = useWindowStore((s) => s.focusWindow);
   const closeWindow = useWindowStore((s) => s.closeWindow);
   const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
@@ -40,6 +40,9 @@ export function WindowFrame({
   const setActiveSnapPreview = useWindowStore((s) => s.setActiveSnapPreview);
 
   const [isDragging, setIsDragging] = useState(false);
+  const [tilePopoverOpen, setTilePopoverOpen] = useState(false);
+  const tileHoverTimerRef = useRef<number | null>(null);
+
   const dragOriginRef = useRef<{
     startX: number;
     startY: number;
@@ -49,15 +52,26 @@ export function WindowFrame({
   } | null>(null);
 
   const isFocused = activeWindowId === win.id && !win.isMinimized;
+  const isRestoringGenie = restoringWindowId === win.id;
 
   const setGlobalDragging = (active: boolean) => {
     setIsDragging(active);
     document.body.classList.toggle('os-window-dragging', active);
   };
 
+  const openTileMenuDelayed = () => {
+    if (tileHoverTimerRef.current) window.clearTimeout(tileHoverTimerRef.current);
+    tileHoverTimerRef.current = window.setTimeout(() => setTilePopoverOpen(true), 240);
+  };
+
+  const closeTileMenuSoon = () => {
+    if (tileHoverTimerRef.current) window.clearTimeout(tileHoverTimerRef.current);
+    tileHoverTimerRef.current = window.setTimeout(() => setTilePopoverOpen(false), 180);
+  };
+
   const handleTitleMouseDown = (e: React.MouseEvent<HTMLDivElement>) => {
     if (e.button !== 0) return;
-    if ((e.target as HTMLElement).closest('button')) return;
+    if ((e.target as HTMLElement).closest('button') || (e.target as HTMLElement).closest('.mac-tile-popover')) return;
     e.preventDefault();
     focusWindow(win.id);
 
@@ -92,7 +106,7 @@ export function WindowFrame({
 
       if (!origin.wasSnapped) {
         const nextX = Math.max(-win.width + 120, Math.min(window.innerWidth - 120, origin.winX + dx));
-        const nextY = Math.max(0, Math.min(window.innerHeight - 96, origin.winY + dy));
+        const nextY = Math.max(TOPBAR_HEIGHT, Math.min(window.innerHeight - 96, origin.winY + dy));
         updateWindowBounds(win.id, { x: nextX, y: nextY });
 
         const detected = detectSnapZone(ev.clientX, ev.clientY);
@@ -152,7 +166,7 @@ export function WindowFrame({
       if (dir.includes('n')) {
         const candidateH = init.height - dy;
         const candidateY = init.y + dy;
-        if (candidateH >= win.minHeight && candidateY >= 0) {
+        if (candidateH >= win.minHeight && candidateY >= TOPBAR_HEIGHT) {
           height = candidateH;
           y = candidateY;
         }
@@ -178,11 +192,12 @@ export function WindowFrame({
       id={`os-window-${win.id}`}
       aria-label={win.title}
       aria-hidden={win.isMinimized || undefined}
-      className={`os-window ${isFocused ? 'is-focused' : ''} ${
+      className={`os-window mac-window ${isFocused ? 'is-focused' : ''} ${
         win.isMaximized ? 'is-maximized' : ''
       } ${win.snapZone ? 'is-snapped' : ''} ${isDragging ? 'is-dragging' : ''}`}
       style={{
         display: win.isMinimized ? 'none' : 'flex',
+        visibility: isRestoringGenie ? 'hidden' : 'visible',
         left: win.x,
         top: win.y,
         width: win.width,
@@ -201,55 +216,112 @@ export function WindowFrame({
           />
         ))}
 
-      {/* Windows 11 + M3 Window Titlebar */}
+      {/* Authentic macOS Traffic-Light Titlebar */}
       <header
-        className="window-titlebar"
+        className="window-titlebar mac-titlebar"
         onMouseDown={handleTitleMouseDown}
         onDoubleClick={() => toggleMaximize(win.id)}
       >
-        <div className="window-title-left">
-          <AppSquircleIcon appId={win.appId} size={20} />
-          <span>{win.title}</span>
-        </div>
-
-        <div className="win-caption-controls">
-          <button
-            type="button"
-            id={`btn-min-${win.id}`}
-            className="win-caption-btn"
-            title="최소화"
-            onClick={(e) => {
-              e.stopPropagation();
-              minimizeWindow(win.id);
-            }}
-          >
-            <Minus size={14} />
-          </button>
-          <button
-            type="button"
-            id={`btn-max-${win.id}`}
-            className="win-caption-btn"
-            title={win.isMaximized ? '원래 크기로' : '최대화'}
-            onClick={(e) => {
-              e.stopPropagation();
-              toggleMaximize(win.id);
-            }}
-          >
-            {win.isMaximized ? <Copy size={12.5} /> : <Square size={12.5} />}
-          </button>
+        <div className="mac-traffic-lights">
           <button
             type="button"
             id={`btn-close-${win.id}`}
-            className="win-caption-btn is-close"
+            className="mac-tl-btn is-close"
             title="닫기"
+            aria-label="닫기"
             onClick={(e) => {
               e.stopPropagation();
               closeWindow(win.id);
             }}
           >
-            <X size={15} />
+            <svg viewBox="0 0 8 8" width="7" height="7" aria-hidden="true">
+              <path d="M1.2 1.2L6.8 6.8M6.8 1.2L1.2 6.8" stroke="currentColor" strokeWidth="1.4" strokeLinecap="round" />
+            </svg>
           </button>
+
+          <button
+            type="button"
+            id={`btn-min-${win.id}`}
+            className="mac-tl-btn is-min"
+            title="최소화 (Genie)"
+            aria-label="최소화"
+            onClick={(e) => {
+              e.stopPropagation();
+              minimizeWindow(win.id);
+            }}
+          >
+            <svg viewBox="0 0 8 8" width="7" height="7" aria-hidden="true">
+              <path d="M1 4H7" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" />
+            </svg>
+          </button>
+
+          <div
+            style={{ position: 'relative', display: 'inline-flex' }}
+            onMouseEnter={openTileMenuDelayed}
+            onMouseLeave={closeTileMenuSoon}
+          >
+            <button
+              type="button"
+              id={`btn-max-${win.id}`}
+              className="mac-tl-btn is-max"
+              title={win.isMaximized ? '원래 크기로' : '확대 / 타일 배치'}
+              aria-label="확대"
+              onClick={(e) => {
+                e.stopPropagation();
+                setTilePopoverOpen(false);
+                toggleMaximize(win.id);
+              }}
+            >
+              <svg viewBox="0 0 8 8" width="7" height="7" aria-hidden="true">
+                <path d="M1.3 4.8V1.3H4.8M6.7 3.2V6.7H3.2" stroke="currentColor" strokeWidth="1.35" strokeLinecap="round" strokeLinejoin="round" fill="none" />
+              </svg>
+            </button>
+
+            {tilePopoverOpen && (
+              <div
+                className="os-popover mac-tile-popover"
+                onMouseEnter={() => {
+                  if (tileHoverTimerRef.current) window.clearTimeout(tileHoverTimerRef.current);
+                }}
+                onMouseLeave={closeTileMenuSoon}
+                onMouseDown={(e) => e.stopPropagation()}
+              >
+                <div style={{ fontSize: 10.5, fontWeight: 700, color: 'var(--text-muted)', padding: '2px 6px 6px' }}>
+                  윈도우 이동 및 크기 조절
+                </div>
+                <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 5 }}>
+                  {(
+                    [
+                      ['left', '좌측'],
+                      ['top', '전체'],
+                      ['right', '우측'],
+                    ] as const
+                  ).map(([zone, label]) => (
+                    <button
+                      key={zone}
+                      type="button"
+                      className="mac-tile-btn"
+                      onClick={() => {
+                        snapWindow(win.id, zone);
+                        setTilePopoverOpen(false);
+                      }}
+                    >
+                      <span className={`mac-tile-preview is-${zone}`} />
+                      <span>{label}</span>
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
+          </div>
         </div>
+
+        <div className="mac-window-title-center">
+          <AppSquircleIcon appId={win.appId} size={16} />
+          <span>{win.title}</span>
+        </div>
+
+        <div style={{ width: 68, flexShrink: 0 }} />
       </header>
 
       {/* Window App Content */}

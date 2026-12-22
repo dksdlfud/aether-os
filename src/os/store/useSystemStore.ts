@@ -171,7 +171,7 @@ export const useSystemStore = create<SystemState>()(
     (set, get) => ({
       theme: 'dark',
       accent: 'ocean',
-      wallpaper: `${import.meta.env.BASE_URL}wallpapers/alpine-fjord.jpg`,
+      wallpaper: `${import.meta.env.BASE_URL}wallpapers/golden-gate.jpg`,
       dockSize: 'normal',
       glassBlur: true,
       soundEnabled: true,

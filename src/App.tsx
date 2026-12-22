@@ -13,12 +13,15 @@ import { DataViewerApp } from './apps/viewer/DataViewerApp';
 import { WhiteboardApp } from './apps/whiteboard/WhiteboardApp';
 import { DesktopCanvas } from './components/desktop/DesktopCanvas';
 import { DesktopWidgets } from './components/desktop/DesktopWidgets';
+import { LaunchpadOverlay } from './components/shell/LaunchpadOverlay';
 import { LockScreen } from './components/shell/LockScreen';
+import { MacDock } from './components/shell/MacDock';
+import { MacMenuBar } from './components/shell/MacMenuBar';
 import { MobileShell } from './components/shell/MobileShell';
 import { ContextMenuOverlay, ToastOverlay } from './components/shell/Overlays';
 import { SpotlightModal } from './components/shell/SpotlightModal';
 import { SystemModals } from './components/shell/SystemModals';
-import { Taskbar } from './components/shell/Taskbar';
+import { GenieOverlay } from './components/window/GenieOverlay';
 import { SnapPreviewOverlay } from './components/window/SnapPreviewOverlay';
 import { WindowFrame } from './components/window/WindowFrame';
 import { useDriveSyncStore } from './os/store/useDriveSyncStore';
@@ -270,6 +273,7 @@ export function App() {
         <MobileShell renderApp={renderWindowContent} />
       ) : (
         <>
+          <MacMenuBar />
           <DesktopCanvas />
           <DesktopWidgets />
           <SnapPreviewOverlay />
@@ -280,7 +284,9 @@ export function App() {
             </WindowFrame>
           ))}
 
-          <Taskbar />
+          <GenieOverlay />
+          <MacDock />
+          <LaunchpadOverlay />
         </>
       )}
 

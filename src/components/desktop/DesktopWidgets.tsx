@@ -1,6 +1,5 @@
 import {
   CheckSquare,
-  Clock,
   GripHorizontal,
   Pause,
   Play,
@@ -10,16 +9,147 @@ import {
   Timer,
   X,
 } from 'lucide-react';
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useMemo, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsStore } from '../../os/store/useVfsStore';
+import { useWindowStore } from '../../os/store/useWindowStore';
 import { playUiClick } from '../../os/vfs/audioSynth';
+import { isImageNode } from '../../os/vfs/pathUtils';
+
+function SonomaCalendarWidget({ now, onClick }: { now: Date; onClick: () => void }) {
+  const year = now.getFullYear();
+  const month = now.getMonth();
+  const today = now.getDate();
+  const firstDay = new Date(year, month, 1).getDay();
+  const daysInMonth = new Date(year, month + 1, 0).getDate();
+  const cells: (number | null)[] = [
+    ...Array.from({ length: firstDay }, () => null),
+    ...Array.from({ length: daysInMonth }, (_, i) => i + 1),
+  ];
+
+  return (
+    <button
+      type="button"
+      className="sonoma-widget-card sonoma-cal-widget"
+      onClick={onClick}
+      title="캘린더 열기"
+    >
+      <div className="sonoma-cal-month">{month + 1}월</div>
+      <div className="sonoma-cal-grid sonoma-cal-weekdays">
+        {['일', '월', '화', '수', '목', '금', '토'].map((d) => (
+          <span key={d}>{d}</span>
+        ))}
+      </div>
+      <div className="sonoma-cal-grid sonoma-cal-days">
+        {cells.map((day, idx) => (
+          <span
+            key={idx}
+            className={day === today ? 'sonoma-cal-today' : undefined}
+          >
+            {day ?? ''}
+          </span>
+        ))}
+      </div>
+    </button>
+  );
+}
+
+function SonomaAnalogClockWidget({ now }: { now: Date }) {
+  const sec = now.getSeconds();
+  const min = now.getMinutes() + sec / 60;
+  const hour = (now.getHours() % 12) + min / 60;
+
+  const secDeg = sec * 6;
+  const minDeg = min * 6;
+  const hourDeg = hour * 30;
+
+  return (
+    <div className="sonoma-widget-card sonoma-clock-widget" aria-label="아날로그 시계">
+      <svg viewBox="0 0 140 140" width="136" height="136" aria-hidden="true">
+        <circle cx="70" cy="70" r="65" fill="#ffffff" />
+        {/* 60 minute ticks */}
+        {Array.from({ length: 60 }, (_, i) => {
+          const isHour = i % 5 === 0;
+          return (
+            <line
+              key={i}
+              x1="70"
+              y1={isHour ? '10' : '11.5'}
+              x2="70"
+              y2={isHour ? '16' : '14.5'}
+              stroke={isHour ? '#1e293b' : '#94a3b8'}
+              strokeWidth={isHour ? '1.8' : '1'}
+              transform={`rotate(${i * 6} 70 70)`}
+            />
+          );
+        })}
+        {/* Hour numbers 1-12 */}
+        {Array.from({ length: 12 }, (_, idx) => {
+          const num = idx + 1;
+          const angle = ((num * 30 - 90) * Math.PI) / 180;
+          const x = 70 + Math.cos(angle) * 44;
+          const y = 70 + Math.sin(angle) * 44 + 4.5;
+          return (
+            <text
+              key={num}
+              x={x}
+              y={y}
+              textAnchor="middle"
+              fill="#111827"
+              fontSize="13.5"
+              fontWeight="600"
+              fontFamily="var(--font-sans)"
+            >
+              {num}
+            </text>
+          );
+        })}
+        {/* Hour hand */}
+        <line
+          x1="70"
+          y1="70"
+          x2="70"
+          y2="38"
+          stroke="#111827"
+          strokeWidth="4"
+          strokeLinecap="round"
+          transform={`rotate(${hourDeg} 70 70)`}
+        />
+        {/* Minute hand */}
+        <line
+          x1="70"
+          y1="70"
+          x2="70"
+          y2="23"
+          stroke="#111827"
+          strokeWidth="3"
+          strokeLinecap="round"
+          transform={`rotate(${minDeg} 70 70)`}
+        />
+        {/* Orange second hand */}
+        <line
+          x1="70"
+          y1="82"
+          x2="70"
+          y2="18"
+          stroke="#f97316"
+          strokeWidth="1.5"
+          strokeLinecap="round"
+          transform={`rotate(${secDeg} 70 70)`}
+        />
+        <circle cx="70" cy="70" r="3.6" fill="#f97316" />
+        <circle cx="70" cy="70" r="1.4" fill="#ffffff" />
+      </svg>
+    </div>
+  );
+}
 
 function DraggableWidgetCard({
   title,
   icon,
   pos,
-  defaultRightOffset = 20,
-  defaultY = 54,
+  defaultX = 24,
+  defaultY = 396,
   width = 256,
   onMoveEnd,
   onClose,
@@ -28,7 +158,7 @@ function DraggableWidgetCard({
   title: string;
   icon: React.ReactNode;
   pos: { x: number; y: number };
-  defaultRightOffset?: number;
+  defaultX?: number;
   defaultY?: number;
   width?: number;
   onMoveEnd: (nextPos: { x: number; y: number }) => void;
@@ -37,9 +167,9 @@ function DraggableWidgetCard({
 }) {
   const resolvedX =
     pos.x < 0
-      ? Math.max(16, (typeof window !== 'undefined' ? window.innerWidth : 1280) - width - defaultRightOffset)
+      ? defaultX
       : Math.min(pos.x, Math.max(16, (typeof window !== 'undefined' ? window.innerWidth : 1280) - width - 12));
-  const resolvedY = Math.max(16, pos.y || defaultY);
+  const resolvedY = Math.max(40, pos.y || defaultY);
 
   const [dragPos, setDragPos] = useState<{ x: number; y: number } | null>(null);
 
@@ -56,7 +186,7 @@ function DraggableWidgetCard({
 
     const onMove = (ev: MouseEvent) => {
       const nx = Math.max(12, Math.min(window.innerWidth - width - 12, origX + (ev.clientX - startX)));
-      const ny = Math.max(16, Math.min(window.innerHeight - 130, origY + (ev.clientY - startY)));
+      const ny = Math.max(36, Math.min(window.innerHeight - 130, origY + (ev.clientY - startY)));
       latest = { x: nx, y: ny };
       setDragPos(latest);
     };
@@ -134,13 +264,27 @@ export function DesktopWidgets() {
   const addNote = useSystemStore((s) => s.addNote);
   const notify = useSystemStore((s) => s.notify);
   const soundEnabled = useSystemStore((s) => s.soundEnabled);
+  const openApp = useWindowStore((s) => s.openApp);
+  const nodes = useVfsStore((s) => s.nodes);
 
-  // Clock state
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
     const id = setInterval(() => setNow(new Date()), 1000);
     return () => clearInterval(id);
   }, []);
+
+  const photoUrl = useMemo(() => {
+    const userImg = Object.values(nodes).find(
+      (n) =>
+        n.type === 'file' &&
+        n.path.startsWith('/Pictures/') &&
+        !n.name.toLowerCase().includes('alpine') &&
+        !n.name.toLowerCase().includes('sample') &&
+        isImageNode(n) &&
+        n.content
+    );
+    return userImg?.content || `${import.meta.env.BASE_URL}wallpapers/sonoma-arch.jpg`;
+  }, [nodes]);
 
   // Pomodoro state
   const [pomoMode, setPomoMode] = useState<'focus' | 'break'>('focus');
@@ -158,11 +302,10 @@ export function DesktopWidgets() {
             notify('뽀모도로 집중 완료!', '25분 집중 세션이 끝났습니다. 5분간 휴식하세요.', 'success');
             setPomoMode('break');
             return 5 * 60;
-          } else {
-            notify('휴식 종료!', '다시 집중 세션을 시작할 준비가 되었습니다.', 'info');
-            setPomoMode('focus');
-            return 25 * 60;
           }
+          notify('휴식 종료!', '다시 집중 세션을 시작할 준비가 되었습니다.', 'info');
+          setPomoMode('focus');
+          return 25 * 60;
         }
         return prev - 1;
       });
@@ -172,7 +315,6 @@ export function DesktopWidgets() {
 
   const [quickTodo, setQuickTodo] = useState('');
   const primaryNote = notes[0];
-
   const mm = String(Math.floor(secondsLeft / 60)).padStart(2, '0');
   const ss = String(secondsLeft % 60).padStart(2, '0');
   const totalSec = pomoMode === 'focus' ? 25 * 60 : 5 * 60;
@@ -180,40 +322,25 @@ export function DesktopWidgets() {
 
   return (
     <>
+      {/* macOS Sonoma Top-Left Widget Cluster: Calendar + Analog Clock + Photo */}
       {widgets.showClock && (
-        <DraggableWidgetCard
-          title="시스템 시계"
-          icon={<Clock size={13} color="var(--accent)" />}
-          pos={widgets.clockPos}
-          defaultY={54}
-          onMoveEnd={(clockPos) => updateWidgets({ clockPos })}
-          onClose={() => updateWidgets({ showClock: false })}
+        <div
+          className="sonoma-widgets-cluster"
+          onMouseDown={(e) => e.stopPropagation()}
         >
-          <div
-            style={{
-              fontSize: 34,
-              fontWeight: 700,
-              letterSpacing: '-0.04em',
-              fontFamily: 'var(--font-mono)',
-              lineHeight: 1.08,
-            }}
+          <div className="sonoma-widgets-row">
+            <SonomaCalendarWidget now={now} onClick={() => openApp('calendar')} />
+            <SonomaAnalogClockWidget now={now} />
+          </div>
+          <button
+            type="button"
+            className="sonoma-widget-card sonoma-photo-widget"
+            onClick={() => openApp('media')}
+            title="미디어 스튜디오 열기"
           >
-            {now.toLocaleTimeString('ko-KR', {
-              hour: '2-digit',
-              minute: '2-digit',
-              second: '2-digit',
-              hour12: false,
-            })}
-          </div>
-          <div style={{ fontSize: 12.5, color: 'var(--text-secondary)', marginTop: 6 }}>
-            {now.toLocaleDateString('ko-KR', {
-              year: 'numeric',
-              month: 'long',
-              day: 'numeric',
-              weekday: 'long',
-            })}
-          </div>
-        </DraggableWidgetCard>
+            <img src={photoUrl} alt="추천 사진" draggable={false} />
+          </button>
+        </div>
       )}
 
       {widgets.showPomodoro && (
@@ -221,7 +348,8 @@ export function DesktopWidgets() {
           title="뽀모도로 집중 타이머"
           icon={<Timer size={13} color="#34d399" />}
           pos={widgets.pomodoroPos}
-          defaultY={190}
+          defaultX={24}
+          defaultY={396}
           onMoveEnd={(pomodoroPos) => updateWidgets({ pomodoroPos })}
           onClose={() => updateWidgets({ showPomodoro: false })}
         >
@@ -251,23 +379,8 @@ export function DesktopWidgets() {
               휴식 5분
             </button>
           </div>
-
-          <div
-            style={{
-              display: 'flex',
-              alignItems: 'center',
-              justifyContent: 'space-between',
-              marginBottom: 8,
-            }}
-          >
-            <span
-              style={{
-                fontSize: 30,
-                fontWeight: 700,
-                fontFamily: 'var(--font-mono)',
-                letterSpacing: '-0.03em',
-              }}
-            >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <span style={{ fontSize: 30, fontWeight: 700, fontFamily: 'var(--font-mono)', letterSpacing: '-0.03em' }}>
               {mm}:{ss}
             </span>
             <div style={{ display: 'flex', gap: 5 }}>
@@ -294,15 +407,7 @@ export function DesktopWidgets() {
               </button>
             </div>
           </div>
-
-          <div
-            style={{
-              height: 5,
-              borderRadius: 99,
-              background: 'var(--surface-panel-active)',
-              overflow: 'hidden',
-            }}
-          >
+          <div style={{ height: 5, borderRadius: 99, background: 'var(--surface-panel-active)', overflow: 'hidden' }}>
             <div
               style={{
                 width: `${progressPct}%`,
@@ -317,97 +422,71 @@ export function DesktopWidgets() {
 
       {widgets.showTodo && (
         <DraggableWidgetCard
-          title="오늘의 빠른 할 일"
+          title="빠른 할 일"
           icon={<CheckSquare size={13} color="#fbbf24" />}
           pos={widgets.todoPos}
-          defaultY={365}
+          defaultX={292}
+          defaultY={396}
           onMoveEnd={(todoPos) => updateWidgets({ todoPos })}
           onClose={() => updateWidgets({ showTodo: false })}
         >
           <form
+            style={{ display: 'flex', gap: 6, marginBottom: 8 }}
             onSubmit={(e) => {
               e.preventDefault();
-              if (!quickTodo.trim()) return;
-              if (!primaryNote) {
-                const id = addNote();
-                updateNote(id, {
-                  title: '오늘의 할 일',
-                  todos: [{ id: `td-${Date.now()}`, text: quickTodo.trim(), done: false }],
-                });
-              } else {
-                updateNote(primaryNote.id, {
-                  todos: [
-                    ...primaryNote.todos,
-                    { id: `td-${Date.now()}`, text: quickTodo.trim(), done: false },
-                  ],
-                });
-              }
+              const text = quickTodo.trim();
+              if (!text) return;
+              const targetId = primaryNote?.id ?? addNote();
+              const current = primaryNote?.todos ?? [];
+              updateNote(targetId, {
+                todos: [...current, { id: `td-${Date.now()}`, text, done: false }],
+              });
               setQuickTodo('');
             }}
-            style={{ display: 'flex', gap: 5, marginBottom: 8 }}
           >
             <input
               className="os-input"
-              style={{ flex: 1, height: 27, fontSize: 12 }}
-              placeholder="할 일 빠른 추가..."
+              style={{ flex: 1, height: 28, fontSize: 12 }}
+              placeholder="할 일 입력..."
               value={quickTodo}
               onChange={(e) => setQuickTodo(e.target.value)}
             />
-            <button type="submit" className="os-btn os-btn-primary" style={{ height: 27, padding: '0 8px' }}>
+            <button type="submit" className="os-btn os-btn-primary" style={{ height: 28, padding: '0 8px' }}>
               <Plus size={13} />
             </button>
           </form>
-
-          <div style={{ maxHeight: 145, overflowY: 'auto', display: 'flex', flexDirection: 'column', gap: 4 }}>
-            {!primaryNote || primaryNote.todos.length === 0 ? (
-              <div style={{ fontSize: 11.5, color: 'var(--text-muted)', padding: '8px 0', textAlign: 'center' }}>
-                등록된 할 일이 없습니다
-              </div>
-            ) : (
-              primaryNote.todos.slice(0, 6).map((todo) => (
-                <button
-                  key={todo.id}
-                  type="button"
-                  onClick={() =>
-                    updateNote(primaryNote.id, {
-                      todos: primaryNote.todos.map((t) =>
-                        t.id === todo.id ? { ...t, done: !t.done } : t
-                      ),
-                    })
-                  }
-                  style={{
-                    display: 'flex',
-                    alignItems: 'center',
-                    gap: 7,
-                    padding: '5px 6px',
-                    borderRadius: 6,
-                    border: 'none',
-                    background: 'var(--surface-panel)',
-                    color: 'var(--text-primary)',
-                    fontSize: 12,
-                    cursor: 'pointer',
-                    textAlign: 'left',
-                  }}
-                >
-                  {todo.done ? (
-                    <CheckSquare size={13.5} color="var(--accent)" />
-                  ) : (
-                    <Square size={13.5} style={{ opacity: 0.5 }} />
-                  )}
-                  <span
-                    style={{
-                      textDecoration: todo.done ? 'line-through' : 'none',
-                      opacity: todo.done ? 0.55 : 1,
-                      overflow: 'hidden',
-                      textOverflow: 'ellipsis',
-                      whiteSpace: 'nowrap',
-                    }}
-                  >
-                    {todo.text}
-                  </span>
-                </button>
-              ))
-            )}
+          <div style={{ display: 'flex', flexDirection: 'column', gap: 4, maxHeight: 150, overflowY: 'auto' }}>
+            {(primaryNote?.todos ?? []).slice(0, 6).map((t) => (
+              <button
+                key={t.id}
+                type="button"
+                onClick={() => {
+                  if (!primaryNote) return;
+                  updateNote(primaryNote.id, {
+                    todos: primaryNote.todos.map((item) =>
+                      item.id === t.id ? { ...item, done: !item.done } : item
+                    ),
+                  });
+                }}
+                style={{
+                  display: 'flex',
+                  alignItems: 'center',
+                  gap: 7,
+                  padding: '4px 6px',
+                  border: 'none',
+                  borderRadius: 6,
+                  background: 'transparent',
+                  color: t.done ? 'var(--text-muted)' : 'var(--text-primary)',
+                  textDecoration: t.done ? 'line-through' : 'none',
+                  fontSize: 12,
+                  textAlign: 'left',
+                  cursor: 'pointer',
+                }}
+              >
+                {t.done ? <CheckSquare size={13} color="var(--accent)" /> : <Square size={13} />}
+                <span style={{ overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{t.text}</span>
+              </button>
+            ))}
           </div>
         </DraggableWidgetCard>
       )}

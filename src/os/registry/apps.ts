@@ -371,12 +371,31 @@ export const ALL_APPS: AppId[] = [
 /** Backwards-compatible alias used by Spotlight & search */
 export const DOCK_APPS: AppId[] = ALL_APPS;
 
-/** Only essential apps stay pinned on the clean Windows 11 + M3 taskbar; other apps appear only while running */
-export const PINNED_TASKBAR_APPS: AppId[] = ['files', 'hwp', 'editor', 'kanban'];
+/** Core macOS Dock pinned apps (Launchpad opens all 22 categorized apps) */
+export const PINNED_TASKBAR_APPS: AppId[] = [
+  'files',
+  'hwp',
+  'word',
+  'excel',
+  'powerpoint',
+  'calendar',
+  'notes',
+  'blocknote',
+  'excalidraw',
+  'media',
+  'editor',
+  'terminal',
+  'settings',
+];
 
 const BASE = import.meta.env.BASE_URL;
 
 export const WALLPAPER_PRESETS = [
+  {
+    id: 'golden-gate',
+    name: '골든게이트 선셋 (macOS)',
+    url: `${BASE}wallpapers/golden-gate.jpg`,
+  },
   {
     id: 'alpine-fjord',
     name: '알파인 피오르 새벽',
