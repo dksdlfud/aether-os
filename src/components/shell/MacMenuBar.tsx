@@ -62,6 +62,8 @@ export function MacMenuBar() {
   const toggleTheme = useSystemStore((s) => s.toggleTheme);
   const glassBlur = useSystemStore((s) => s.glassBlur);
   const setGlassBlur = useSystemStore((s) => s.setGlassBlur);
+  const clearGlassIcons = useSystemStore((s) => s.clearGlassIcons);
+  const setClearGlassIcons = useSystemStore((s) => s.setClearGlassIcons);
   const soundEnabled = useSystemStore((s) => s.soundEnabled);
   const setSoundEnabled = useSystemStore((s) => s.setSoundEnabled);
   const wallpaper = useSystemStore((s) => s.wallpaper);
@@ -113,7 +115,8 @@ export function MacMenuBar() {
   }, []);
 
   const activeWin = windows.find((w) => w.id === activeWindowId && !w.isMinimized) ?? null;
-  const activeAppLabel = activeWin ? APP_DEFINITIONS[activeWin.appId].shortName : 'Finder';
+  const activeAppLabel =
+    !activeWin || activeWin.appId === 'files' ? 'Finder' : APP_DEFINITIONS[activeWin.appId].shortName;
 
   // Exact macOS Korean format: "12월 22일 (화) 오후 8:37"
   const monthNum = now.getMonth() + 1;
@@ -227,7 +230,7 @@ export function MacMenuBar() {
 
     return (
       <div
-        className="os-popover mac-menu-dropdown"
+        className="os-popover mac-menu-dropdown lg-reactive"
         style={{ left: leftMap[openMenu] }}
         onMouseDown={(e) => e.stopPropagation()}
       >
@@ -374,10 +377,10 @@ export function MacMenuBar() {
 
       {renderDropdown()}
 
-      {/* macOS Sonoma Control Center Popover */}
+      {/* macOS Tahoe Liquid Glass Control Center Popover */}
       {controlCenterOpen && (
         <section
-          className="os-popover mac-control-center"
+          className="os-popover mac-control-center lg-reactive"
           aria-label="macOS 제어 센터"
           onMouseDown={(e) => e.stopPropagation()}
         >
@@ -436,24 +439,38 @@ export function MacMenuBar() {
 
               <button
                 type="button"
-                className={`mac-cc-card mac-cc-toggle ${glassBlur ? 'is-on' : ''}`}
-                onClick={() => setGlassBlur(!glassBlur)}
+                id="btn-cc-clear-icons"
+                className={`mac-cc-card mac-cc-toggle ${clearGlassIcons ? 'is-on' : ''}`}
+                onClick={() => setClearGlassIcons(!clearGlassIcons)}
+                title="macOS Tahoe 투명 리퀴드 글래스 아이콘 모드"
               >
-                <span className={`mac-cc-circle ${glassBlur ? 'is-on' : ''}`}>
+                <span className={`mac-cc-circle ${clearGlassIcons ? 'is-on' : ''}`}>
                   <Sparkles size={14} />
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 600 }}>글래스 효과</span>
+                <span style={{ fontSize: 11.5, fontWeight: 600 }}>
+                  {clearGlassIcons ? '투명 아이콘' : '리퀴드 글래스'}
+                </span>
               </button>
             </div>
           </div>
 
-          {/* Widgets & Shell Quick Buttons */}
+          {/* Widgets & Liquid Blur Quick Buttons */}
           <div className="mac-cc-card" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>바탕화면 위젯</div>
+            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
+              <span style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-secondary)' }}>바탕화면 위젯</span>
+              <button
+                type="button"
+                className="os-btn"
+                style={{ height: 22, fontSize: 10.5, padding: '0 8px' }}
+                onClick={() => setGlassBlur(!glassBlur)}
+              >
+                {glassBlur ? '굴절 블러 켬' : '굴절 블러 끔'}
+              </button>
+            </div>
             <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3, 1fr)', gap: 6 }}>
               {(
                 [
-                  ['showClock', 'Sonoma 위젯'],
+                  ['showClock', 'Tahoe 위젯'],
                   ['showPomodoro', '뽀모도로'],
                   ['showTodo', '할 일'],
                 ] as const
@@ -483,8 +500,8 @@ export function MacMenuBar() {
                   onClick={() => setWallpaper(wp.url)}
                   style={{
                     height: 40,
-                    borderRadius: 8,
-                    border: wallpaper === wp.url ? '2px solid var(--accent)' : '1px solid var(--border-subtle)',
+                    borderRadius: 10,
+                    border: wallpaper === wp.url ? '2px solid #ffffff' : '1px solid rgba(255,255,255,0.22)',
                     backgroundImage: `url(${wp.url})`,
                     backgroundSize: 'cover',
                     backgroundPosition: 'center',
@@ -521,7 +538,7 @@ export function MacMenuBar() {
       {/* macOS Notification Center Drawer (top-right) */}
       {calendarOpen && (
         <section
-          className="os-popover mac-notif-center"
+          className="os-popover mac-notif-center lg-reactive"
           aria-label="알림 센터"
           onMouseDown={(e) => e.stopPropagation()}
         >

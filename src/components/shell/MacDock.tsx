@@ -77,7 +77,7 @@ export function MacDock() {
     <div className="mac-dock-stage" onMouseDown={(e) => e.stopPropagation()}>
       <nav
         id="os-dock"
-        className="mac-dock"
+        className="mac-dock lg-reactive"
         aria-label="macOS Dock"
         onMouseMove={handleDockMouseMove}
         onMouseLeave={handleDockMouseLeave}

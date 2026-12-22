@@ -21,6 +21,7 @@ interface SystemState {
   wallpaper: string;
   dockSize: DockSize;
   glassBlur: boolean;
+  clearGlassIcons: boolean;
   soundEnabled: boolean;
   username: string;
   lockPasscode: string;
@@ -50,6 +51,7 @@ interface SystemState {
   setWallpaper: (url: string) => void;
   setDockSize: (size: DockSize) => void;
   setGlassBlur: (enabled: boolean) => void;
+  setClearGlassIcons: (enabled: boolean) => void;
   setSoundEnabled: (enabled: boolean) => void;
   setUsername: (name: string) => void;
   setLockPasscode: (code: string) => void;
@@ -174,6 +176,7 @@ export const useSystemStore = create<SystemState>()(
       wallpaper: `${import.meta.env.BASE_URL}wallpapers/golden-gate.jpg`,
       dockSize: 'normal',
       glassBlur: true,
+      clearGlassIcons: false,
       soundEnabled: true,
       username: '내 워크스페이스',
       lockPasscode: '',
@@ -212,6 +215,7 @@ export const useSystemStore = create<SystemState>()(
       setWallpaper: (wallpaper) => set({ wallpaper }),
       setDockSize: (dockSize) => set({ dockSize }),
       setGlassBlur: (glassBlur) => set({ glassBlur }),
+      setClearGlassIcons: (clearGlassIcons) => set({ clearGlassIcons }),
       setSoundEnabled: (soundEnabled) => set({ soundEnabled }),
       setUsername: (username) => set({ username }),
       setLockPasscode: (lockPasscode) => set({ lockPasscode }),
@@ -421,6 +425,7 @@ export const useSystemStore = create<SystemState>()(
         wallpaper: state.wallpaper,
         dockSize: state.dockSize,
         glassBlur: state.glassBlur,
+        clearGlassIcons: state.clearGlassIcons,
         soundEnabled: state.soundEnabled,
         username: state.username,
         lockPasscode: state.lockPasscode,

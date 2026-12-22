@@ -65,8 +65,8 @@ export function LaunchpadOverlay() {
       }}
     >
       <div className="mac-launchpad-inner" onMouseDown={(e) => e.stopPropagation()}>
-        {/* macOS Launchpad Search Bar */}
-        <div className="mac-lp-search">
+        {/* macOS Tahoe Liquid Glass Search Bar */}
+        <div className="mac-lp-search lg-reactive">
           <Search size={15} color="rgba(255,255,255,0.75)" />
           <input
             autoFocus
