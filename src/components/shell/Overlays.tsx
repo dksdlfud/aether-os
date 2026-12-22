@@ -24,7 +24,7 @@ export function ContextMenuOverlay() {
 
   return (
     <div
-      className="os-popover os-context-menu lg-reactive"
+      className="os-popover os-context-menu"
       style={{ left: contextMenu.x, top: contextMenu.y }}
       onClick={(e) => e.stopPropagation()}
     >

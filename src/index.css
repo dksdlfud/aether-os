@@ -21,115 +21,123 @@
   --ease-mac-spring: cubic-bezier(0.22, 1, 0.36, 1);
 }
 
-/* Material Design 3 — Dark Tonal Palette + Windows 11 Mica */
+/* macOS Sonoma — Dark Appearance (Apple HIG System Colors) */
 .os-root[data-theme='dark'] {
-  --m3-surface: #12141a;
-  --m3-surface-low: #181b22;
-  --m3-surface-container: #1e222b;
-  --m3-surface-high: #272c37;
-  --m3-surface-highest: #313745;
+  --m3-surface: #1e1e1e;
+  --m3-surface-low: #232325;
+  --m3-surface-container: #28282a;
+  --m3-surface-high: #323234;
+  --m3-surface-highest: #3c3c3e;
 
-  --surface-glass: rgba(24, 27, 34, 0.88);
-  --surface-glass-strong: rgba(26, 30, 38, 0.96);
-  --surface-window: #181b22;
-  --surface-window-inactive: #15181e;
-  --surface-titlebar: #1f232c;
-  --surface-sidebar: #14171d;
-  --surface-panel: #222630;
-  --surface-panel-hover: #2b303c;
-  --surface-panel-active: #343a48;
-  --surface-input: #11141a;
+  --surface-glass: rgba(36, 36, 38, 0.78);
+  --surface-glass-strong: rgba(34, 34, 36, 0.88);
+  --surface-window: #1e1e1e;
+  --surface-window-inactive: #222224;
+  --surface-titlebar: #2a2a2c;
+  --surface-sidebar: rgba(36, 36, 38, 0.84);
+  --surface-panel: #2c2c2e;
+  --surface-panel-hover: #363638;
+  --surface-panel-active: #424245;
+  --surface-input: #161618;
 
-  --text-primary: #e8ecf4;
-  --text-secondary: #aeb6c4;
-  --text-muted: #7c8596;
+  --text-primary: rgba(255, 255, 255, 0.92);
+  --text-secondary: rgba(255, 255, 255, 0.62);
+  --text-muted: rgba(255, 255, 255, 0.42);
 
-  --border-subtle: rgba(255, 255, 255, 0.08);
-  --border-strong: rgba(255, 255, 255, 0.14);
-  --border-window-active: rgba(255, 255, 255, 0.15);
+  --border-subtle: rgba(255, 255, 255, 0.1);
+  --border-strong: rgba(255, 255, 255, 0.17);
+  --border-window-active: rgba(255, 255, 255, 0.18);
 
   --shadow-window-active:
-    0 20px 56px rgba(0, 0, 0, 0.56),
-    0 4px 14px rgba(0, 0, 0, 0.34);
+    0 22px 60px rgba(0, 0, 0, 0.56),
+    0 0 0 0.5px rgba(255, 255, 255, 0.16);
   --shadow-window-inactive:
-    0 10px 28px rgba(0, 0, 0, 0.36);
+    0 10px 30px rgba(0, 0, 0, 0.34),
+    0 0 0 0.5px rgba(255, 255, 255, 0.08);
   --shadow-popover:
-    0 22px 54px rgba(0, 0, 0, 0.58),
-    0 4px 14px rgba(0, 0, 0, 0.32);
+    0 18px 46px rgba(0, 0, 0, 0.52),
+    0 0 0 0.5px rgba(255, 255, 255, 0.16);
 
-  --taskbar-bg: rgba(24, 27, 34, 0.88);
-  --taskbar-border: rgba(255, 255, 255, 0.09);
+  --taskbar-bg: rgba(32, 32, 34, 0.78);
+  --taskbar-border: rgba(255, 255, 255, 0.12);
 }
 
-/* Material Design 3 — Light Tonal Palette + Windows 11 Mica */
+/* macOS Sonoma — Light Appearance (Apple HIG System Colors) */
 .os-root[data-theme='light'] {
-  --m3-surface: #f7f9fc;
-  --m3-surface-low: #f1f4f9;
-  --m3-surface-container: #e9eef6;
-  --m3-surface-high: #e1e7f0;
-  --m3-surface-highest: #d6deea;
+  --m3-surface: #ffffff;
+  --m3-surface-low: #f5f5f7;
+  --m3-surface-container: #ececef;
+  --m3-surface-high: #e4e4e7;
+  --m3-surface-highest: #d8d8dc;
 
-  --surface-glass: rgba(245, 248, 253, 0.9);
-  --surface-glass-strong: rgba(248, 250, 254, 0.97);
+  --surface-glass: rgba(246, 246, 248, 0.8);
+  --surface-glass-strong: rgba(248, 248, 250, 0.9);
   --surface-window: #ffffff;
-  --surface-window-inactive: #f6f8fb;
-  --surface-titlebar: #f1f4f9;
-  --surface-sidebar: #f6f8fc;
-  --surface-panel: #eef2f8;
-  --surface-panel-hover: #e3e9f3;
-  --surface-panel-active: #d8e1ef;
+  --surface-window-inactive: #f6f6f6;
+  --surface-titlebar: #f3f3f5;
+  --surface-sidebar: rgba(238, 238, 242, 0.82);
+  --surface-panel: #f2f2f5;
+  --surface-panel-hover: #e7e7ec;
+  --surface-panel-active: #dcdce2;
   --surface-input: #ffffff;
 
-  --text-primary: #1a1c20;
-  --text-secondary: #4a5160;
-  --text-muted: #6f7787;
+  --text-primary: rgba(0, 0, 0, 0.88);
+  --text-secondary: rgba(0, 0, 0, 0.56);
+  --text-muted: rgba(0, 0, 0, 0.38);
 
-  --border-subtle: rgba(18, 24, 38, 0.09);
-  --border-strong: rgba(18, 24, 38, 0.16);
-  --border-window-active: rgba(18, 24, 38, 0.16);
+  --border-subtle: rgba(0, 0, 0, 0.09);
+  --border-strong: rgba(0, 0, 0, 0.16);
+  --border-window-active: rgba(0, 0, 0, 0.15);
 
   --shadow-window-active:
-    0 20px 52px rgba(15, 23, 42, 0.2),
-    0 4px 12px rgba(15, 23, 42, 0.09);
+    0 22px 54px rgba(0, 0, 0, 0.24),
+    0 0 0 0.5px rgba(0, 0, 0, 0.14);
   --shadow-window-inactive:
-    0 8px 24px rgba(15, 23, 42, 0.11);
+    0 10px 26px rgba(0, 0, 0, 0.12),
+    0 0 0 0.5px rgba(0, 0, 0, 0.1);
   --shadow-popover:
-    0 20px 48px rgba(15, 23, 42, 0.2),
-    0 4px 12px rgba(15, 23, 42, 0.08);
+    0 18px 44px rgba(0, 0, 0, 0.22),
+    0 0 0 0.5px rgba(0, 0, 0, 0.12);
 
-  --taskbar-bg: rgba(244, 247, 252, 0.88);
-  --taskbar-border: rgba(18, 24, 38, 0.09);
+  --taskbar-bg: rgba(246, 246, 248, 0.78);
+  --taskbar-border: rgba(0, 0, 0, 0.1);
 }
 
-/* Material You Dynamic Seed Accents */
+/* Apple macOS System Accent Colors */
 .os-root[data-accent='ocean'] {
-  --accent: #3b82f6;
-  --accent-hover: #2563eb;
-  --accent-soft: rgba(59, 130, 246, 0.18);
+  --accent: #007aff;
+  --accent-hover: #0066d6;
+  --accent-soft: rgba(0, 122, 255, 0.16);
+  --accent-text: #ffffff;
+}
+.os-root[data-theme='dark'][data-accent='ocean'] {
+  --accent: #0a84ff;
+  --accent-hover: #3399ff;
+  --accent-soft: rgba(10, 132, 255, 0.22);
   --accent-text: #ffffff;
 }
 .os-root[data-accent='emerald'] {
-  --accent: #10b981;
-  --accent-hover: #059669;
-  --accent-soft: rgba(16, 185, 129, 0.18);
-  --accent-text: #06281e;
+  --accent: #34c759;
+  --accent-hover: #28a745;
+  --accent-soft: rgba(52, 199, 89, 0.18);
+  --accent-text: #ffffff;
 }
 .os-root[data-accent='amber'] {
-  --accent: #d97706;
-  --accent-hover: #b45309;
-  --accent-soft: rgba(217, 119, 6, 0.18);
+  --accent: #ff9500;
+  --accent-hover: #e08200;
+  --accent-soft: rgba(255, 149, 0, 0.18);
   --accent-text: #ffffff;
 }
 .os-root[data-accent='coral'] {
-  --accent: #e05a47;
-  --accent-hover: #c94735;
-  --accent-soft: rgba(224, 90, 71, 0.18);
+  --accent: #ff3b30;
+  --accent-hover: #d93025;
+  --accent-soft: rgba(255, 59, 48, 0.18);
   --accent-text: #ffffff;
 }
 .os-root[data-accent='slate'] {
-  --accent: #64748b;
-  --accent-hover: #475569;
-  --accent-soft: rgba(100, 116, 139, 0.22);
+  --accent: #8e8e93;
+  --accent-hover: #76767a;
+  --accent-soft: rgba(142, 142, 147, 0.2);
   --accent-text: #ffffff;
 }
 
@@ -937,7 +945,7 @@ select {
   animation: popIn 0.18s var(--ease-m3-decel);
 }
 
-/* Common App Layout Building Blocks */
+/* Apple macOS Sonoma HIG — Shared App Layout Building Blocks */
 .app-split {
   display: flex;
   flex: 1;
@@ -950,35 +958,40 @@ select {
   min-width: 180px;
   background: var(--surface-sidebar);
   border-right: 1px solid var(--border-subtle);
-  padding: 12px 10px;
+  padding: 10px 8px;
   display: flex;
   flex-direction: column;
-  gap: 3px;
+  gap: 2px;
   overflow-y: auto;
+}
+.os-root[data-blur='true'] .app-sidebar {
+  backdrop-filter: blur(24px) saturate(145%);
+  -webkit-backdrop-filter: blur(24px) saturate(145%);
 }
 
 .sidebar-section-label {
   font-size: 11px;
   font-weight: 700;
+  letter-spacing: -0.01em;
   color: var(--text-muted);
-  padding: 10px 12px 5px;
+  padding: 10px 10px 4px;
 }
 
 .sidebar-nav-btn {
   width: 100%;
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
+  gap: 8px;
+  padding: 6px 10px;
   border: none;
-  border-radius: var(--radius-pill);
+  border-radius: 6px;
   background: transparent;
   color: var(--text-secondary);
   font-size: 12.5px;
   font-weight: 500;
   cursor: pointer;
   text-align: left;
-  transition: background 0.12s ease, color 0.12s ease;
+  transition: background 0.1s ease, color 0.1s ease;
 }
 .sidebar-nav-btn:hover {
   background: var(--surface-panel-hover);
@@ -986,44 +999,44 @@ select {
 }
 .sidebar-nav-btn.is-active {
   background: var(--accent-soft);
-  color: var(--text-primary);
+  color: var(--accent);
   font-weight: 600;
 }
 
 .app-toolbar {
-  height: 46px;
-  min-height: 46px;
+  height: 40px;
+  min-height: 40px;
   display: flex;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
   padding: 0 12px;
   border-bottom: 1px solid var(--border-subtle);
-  background: var(--surface-window);
+  background: var(--surface-titlebar);
 }
 
 .os-btn {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
+  gap: 5px;
+  height: 28px;
+  padding: 0 10px;
+  border-radius: 6px;
+  border: 0.5px solid var(--border-strong);
   background: var(--surface-panel);
   color: var(--text-primary);
   font-size: 12px;
   font-weight: 500;
   cursor: pointer;
-  transition: background 0.12s ease, border-color 0.12s ease, transform 0.08s ease;
+  box-shadow: 0 0.5px 1px rgba(0, 0, 0, 0.12);
+  transition: background 0.1s ease, border-color 0.1s ease, transform 0.08s ease;
 }
 .os-btn:hover:not(:disabled) {
   background: var(--surface-panel-hover);
-  border-color: var(--border-strong);
 }
 .os-btn:active:not(:disabled) {
-  transform: scale(0.98);
+  transform: scale(0.985);
 }
 .os-btn:disabled {
   opacity: 0.4;
@@ -1034,32 +1047,35 @@ select {
   border-color: transparent;
   color: var(--accent-text);
   font-weight: 600;
+  box-shadow: inset 0 0.5px 0 rgba(255, 255, 255, 0.28), 0 1px 2px rgba(0, 0, 0, 0.16);
 }
 .os-btn-primary:hover:not(:disabled) {
   background: var(--accent-hover);
   border-color: transparent;
 }
 .os-btn-danger {
-  color: #fb7185;
-  border-color: rgba(251, 113, 133, 0.3);
+  color: #ff453a;
+  border-color: rgba(255, 69, 58, 0.32);
 }
 .os-btn-danger:hover:not(:disabled) {
-  background: rgba(220, 38, 38, 0.14);
+  background: rgba(255, 69, 58, 0.14);
 }
 
 .os-input {
-  height: 32px;
-  padding: 0 12px;
-  border-radius: var(--radius-sm);
-  border: 1px solid var(--border-subtle);
+  height: 28px;
+  padding: 0 9px;
+  border-radius: 6px;
+  border: 0.5px solid var(--border-strong);
   background: var(--surface-input);
   color: var(--text-primary);
   font-size: 12.5px;
   outline: none;
-  transition: border-color 0.14s ease;
+  box-shadow: inset 0 1px 2px rgba(0, 0, 0, 0.08);
+  transition: border-color 0.12s ease, box-shadow 0.12s ease;
 }
 .os-input:focus {
   border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(10, 132, 255, 0.28);
 }
 
 /* Lock Screen */
@@ -2108,359 +2124,41 @@ body.os-window-dragging iframe {
   }
 }
 
+
 /* ==========================================================================
-   macOS Tahoe (macOS 26) — Full Liquid Glass Optical Material System
+   macOS Sonoma (Pre-Tahoe) — Unified Apple HIG Refinements
    ========================================================================== */
-
-:root {
-  --lg-blur: blur(38px) saturate(215%) brightness(1.08);
-  --lg-blur-heavy: blur(48px) saturate(225%) brightness(1.06);
-  --lg-bevel:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.54),
-    inset 0 -1px 1.5px rgba(255, 255, 255, 0.15),
-    inset 1px 0 1px rgba(255, 255, 255, 0.24),
-    inset -1px 0 1px rgba(255, 255, 255, 0.18);
-  --lg-bevel-soft:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.42),
-    inset 0 -0.8px 1px rgba(255, 255, 255, 0.12);
-}
-
-.os-root[data-theme='dark'] {
-  --lg-surface: rgba(24, 30, 44, 0.36);
-  --lg-surface-strong: rgba(20, 26, 38, 0.48);
-  --lg-surface-card: rgba(255, 255, 255, 0.1);
-  --lg-surface-dock: rgba(255, 255, 255, 0.14);
-  --lg-surface-titlebar: rgba(26, 31, 43, 0.66);
-  --lg-surface-sidebar: rgba(18, 22, 32, 0.68);
-  --lg-border: rgba(255, 255, 255, 0.24);
-  --lg-shadow:
-    0 24px 60px rgba(0, 0, 0, 0.46),
-    0 4px 16px rgba(0, 0, 0, 0.24);
-}
-
-.os-root[data-theme='light'] {
-  --lg-surface: rgba(255, 255, 255, 0.44);
-  --lg-surface-strong: rgba(255, 255, 255, 0.58);
-  --lg-surface-card: rgba(255, 255, 255, 0.48);
-  --lg-surface-dock: rgba(255, 255, 255, 0.36);
-  --lg-surface-titlebar: rgba(255, 255, 255, 0.72);
-  --lg-surface-sidebar: rgba(248, 250, 255, 0.72);
-  --lg-border: rgba(255, 255, 255, 0.65);
-  --lg-shadow:
-    0 22px 54px rgba(15, 23, 42, 0.2),
-    0 4px 14px rgba(15, 23, 42, 0.08);
-}
-
-/* Prismatic Liquid Glass Rim + Pointer-Tracking Specular Highlight */
-.lg-reactive {
-  isolation: isolate;
-}
-.lg-reactive::before {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  padding: 1.25px;
-  background: linear-gradient(
-    132deg,
-    rgba(255, 255, 255, 0.72) 0%,
-    rgba(147, 197, 253, 0.32) 28%,
-    rgba(255, 255, 255, 0.1) 52%,
-    rgba(253, 186, 116, 0.28) 78%,
-    rgba(255, 255, 255, 0.56) 100%
-  );
-  -webkit-mask:
-    linear-gradient(#fff 0 0) content-box,
-    linear-gradient(#fff 0 0);
-  -webkit-mask-composite: xor;
-  mask-composite: exclude;
-  pointer-events: none;
-  z-index: 30;
-}
-.lg-reactive::after {
-  content: '';
-  position: absolute;
-  inset: 0;
-  border-radius: inherit;
-  background: radial-gradient(
-    260px circle at var(--lg-x, 50%) var(--lg-y, 0%),
-    rgba(255, 255, 255, 0.24) 0%,
-    rgba(255, 255, 255, 0.06) 42%,
-    transparent 72%
-  );
-  opacity: var(--lg-active, 0);
-  transition: opacity 0.28s ease;
-  pointer-events: none;
-  z-index: 29;
-}
-
-/* 1. Tahoe Transparent Borderless Top Menu Bar */
-.mac-menubar {
-  background: linear-gradient(
-    180deg,
-    rgba(10, 14, 24, 0.34) 0%,
-    rgba(10, 14, 24, 0.08) 100%
-  ) !important;
-  border-bottom: none !important;
-  backdrop-filter: blur(12px) saturate(140%) !important;
-  -webkit-backdrop-filter: blur(12px) saturate(140%) !important;
-}
-.mac-mb-btn,
-.mac-mb-icon-btn {
-  border-radius: 9999px !important;
-  transition: background 0.16s ease, box-shadow 0.16s ease, transform 0.1s ease;
-}
-.mac-mb-btn:hover,
-.mac-mb-btn.is-open,
-.mac-mb-icon-btn:hover,
-.mac-mb-icon-btn.is-open {
-  background: rgba(255, 255, 255, 0.24) !important;
-  box-shadow: var(--lg-bevel-soft);
-  backdrop-filter: blur(22px) saturate(180%);
-  -webkit-backdrop-filter: blur(22px) saturate(180%);
-}
-
-/* 2. Tahoe Crystal Capsule Dock */
-.mac-dock {
-  position: relative;
-  border-radius: 24px !important;
-  padding: 6px 12px 9px !important;
-  background: var(--lg-surface-dock) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow: var(--lg-bevel), var(--lg-shadow) !important;
-}
-.os-root[data-blur='true'] .mac-dock {
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-}
-
-.mac-dock-tooltip {
-  border-radius: 9999px !important;
-  padding: 5px 13px !important;
-  background: var(--lg-surface-strong) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow: var(--lg-bevel-soft), 0 10px 26px rgba(0, 0, 0, 0.34) !important;
-  backdrop-filter: var(--lg-blur) !important;
-  -webkit-backdrop-filter: var(--lg-blur) !important;
-}
-
-.mac-dock-dot {
-  width: 5px !important;
-  height: 5px !important;
-  background: rgba(255, 255, 255, 0.96) !important;
-  box-shadow: 0 0 8px rgba(255, 255, 255, 0.85), 0 1px 3px rgba(0, 0, 0, 0.45) !important;
-}
-
-.mac-dock-divider {
-  background: linear-gradient(
-    180deg,
-    rgba(255, 255, 255, 0.08) 0%,
-    rgba(255, 255, 255, 0.46) 50%,
-    rgba(255, 255, 255, 0.08) 100%
-  ) !important;
-}
-
-/* 3. Liquid Glass Popovers (Control Center, Notification Center, Dropdowns, Context Menus, Toasts) */
 .os-popover {
-  background: var(--lg-surface-strong) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow: var(--lg-bevel), var(--lg-shadow) !important;
+  border-radius: 12px;
 }
-.os-root[data-blur='true'] .os-popover {
-  backdrop-filter: var(--lg-blur-heavy) !important;
-  -webkit-backdrop-filter: var(--lg-blur-heavy) !important;
+
+.os-context-menu {
+  border-radius: 8px;
+  padding: 4px;
+}
+
+.ctx-item {
+  border-radius: 5px;
+  padding: 5px 10px;
+}
+.ctx-item:hover:not(:disabled) {
+  background: var(--accent);
+  color: #ffffff;
+}
+
+.mac-window {
+  border-radius: 10px;
+}
+
+.mac-dock {
+  border-radius: 18px;
 }
 
 .mac-control-center,
 .mac-notif-center {
-  border-radius: 24px !important;
+  border-radius: 16px;
 }
 
-.mac-menu-dropdown,
-.os-context-menu {
-  border-radius: 16px !important;
-  padding: 6px !important;
-}
-
-.mac-cc-card {
-  background: var(--lg-surface-card) !important;
-  border: 1px solid rgba(255, 255, 255, 0.18) !important;
-  box-shadow: var(--lg-bevel-soft);
-  border-radius: 18px !important;
-}
-.mac-cc-circle.is-on {
-  background: linear-gradient(180deg, #38a2ff 0%, #007aff 100%) !important;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 4px 12px rgba(0, 122, 255, 0.42);
-}
-
-.ctx-item {
-  border-radius: 10px !important;
-}
-.ctx-item:hover:not(:disabled) {
-  background: rgba(10, 132, 255, 0.84) !important;
-  color: #ffffff !important;
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.35);
-}
-
-/* 4. Tahoe Liquid Glass Desktop Widgets */
-.sonoma-widget-card {
-  position: relative;
-  border-radius: 26px !important;
-  border: 1px solid rgba(255, 255, 255, 0.36) !important;
-  box-shadow: var(--lg-bevel), 0 16px 38px rgba(0, 0, 0, 0.28) !important;
-}
-
-.sonoma-cal-widget {
-  background: rgba(255, 255, 255, 0.44) !important;
-  backdrop-filter: blur(34px) saturate(210%) brightness(1.1) !important;
-  -webkit-backdrop-filter: blur(34px) saturate(210%) brightness(1.1) !important;
-}
-.sonoma-cal-month {
-  color: #dc2626 !important;
-  text-shadow: 0 1px 2px rgba(255, 255, 255, 0.45);
-}
-.sonoma-cal-weekdays {
-  color: rgba(15, 23, 42, 0.68) !important;
-}
-.sonoma-cal-days {
-  color: #0f172a !important;
-}
-.sonoma-cal-today {
-  background: linear-gradient(180deg, #1e293b 0%, #0f172a 100%) !important;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.35),
-    0 3px 8px rgba(15, 23, 42, 0.35);
-}
-
-.sonoma-clock-widget {
-  background: rgba(255, 255, 255, 0.2) !important;
-  backdrop-filter: blur(36px) saturate(210%) brightness(1.08) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(210%) brightness(1.08) !important;
-}
-
-.sonoma-photo-widget::after {
-  z-index: 31;
-}
-
-/* 5. Tahoe Two-Pane Liquid Glass Spotlight */
-.mac-spotlight-panel {
-  position: relative;
-  border-radius: 24px !important;
-  background: var(--lg-surface-strong) !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    var(--lg-bevel),
-    0 34px 90px rgba(0, 0, 0, 0.56) !important;
-}
-.mac-sp-item {
-  border-radius: 10px !important;
-  transition: background 0.12s ease, box-shadow 0.12s ease;
-}
-.mac-sp-item.is-selected {
-  background: linear-gradient(180deg, rgba(46, 152, 255, 0.92), rgba(10, 132, 255, 0.88)) !important;
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.42),
-    0 4px 12px rgba(10, 132, 255, 0.32);
-}
-
-/* 6. Tahoe Liquid Glass Window Chrome, Traffic Lights & Sidebars */
-.mac-window {
-  border-radius: 16px !important;
-  border: 1px solid var(--lg-border) !important;
-  box-shadow:
-    var(--lg-bevel-soft),
-    0 28px 72px rgba(0, 0, 0, 0.52) !important;
-}
-.mac-window:not(.is-focused) {
-  border-color: rgba(255, 255, 255, 0.12) !important;
-  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.3) !important;
-}
-
-.mac-titlebar {
-  position: relative;
-  background: var(--lg-surface-titlebar) !important;
-  backdrop-filter: blur(36px) saturate(195%) !important;
-  -webkit-backdrop-filter: blur(36px) saturate(195%) !important;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.12) !important;
-}
-.os-root[data-theme='light'] .mac-titlebar {
-  border-bottom-color: rgba(15, 23, 42, 0.08) !important;
-}
-
-/* Glossy Liquid Glass Traffic Light Beads */
-.mac-tl-btn {
-  position: relative;
-  box-shadow:
-    inset 0 1px 1px rgba(255, 255, 255, 0.55),
-    0 1px 2px rgba(0, 0, 0, 0.22);
-}
-
-.app-sidebar {
-  background: var(--lg-surface-sidebar) !important;
-  backdrop-filter: blur(32px) saturate(185%);
-  -webkit-backdrop-filter: blur(32px) saturate(185%);
-}
-
-/* Liquid Glass Snap Ghost & Buttons */
-.snap-preview-ghost {
-  border-radius: 18px !important;
-  background: rgba(255, 255, 255, 0.18) !important;
-  border: 1.5px solid rgba(255, 255, 255, 0.55) !important;
-  box-shadow: var(--lg-bevel), 0 16px 40px rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(22px) saturate(180%) !important;
-  -webkit-backdrop-filter: blur(22px) saturate(180%) !important;
-}
-
-.os-btn {
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.18);
-  backdrop-filter: blur(14px);
-}
-.os-btn-primary {
-  background: linear-gradient(180deg, #2d95ff 0%, #007aff 100%) !important;
-  color: #ffffff !important;
-  box-shadow:
-    inset 0 1px 0.5px rgba(255, 255, 255, 0.45),
-    0 4px 12px rgba(0, 122, 255, 0.34);
-}
-.os-btn-primary:hover:not(:disabled) {
-  filter: brightness(1.06);
-}
-
-/* 7. Liquid Glass Launchpad Search & Filter Pills */
-.mac-lp-search {
-  position: relative;
-  border-radius: 9999px !important;
-  background: rgba(255, 255, 255, 0.16) !important;
-  border: 1px solid rgba(255, 255, 255, 0.34) !important;
-  box-shadow: var(--lg-bevel-soft), 0 10px 26px rgba(0, 0, 0, 0.25);
-  backdrop-filter: blur(28px) saturate(190%);
-  -webkit-backdrop-filter: blur(28px) saturate(190%);
-}
-.mac-lp-chip {
-  box-shadow: var(--lg-bevel-soft);
-  backdrop-filter: blur(20px) saturate(180%);
-  -webkit-backdrop-filter: blur(20px) saturate(180%);
-}
-
-/* 8. Tahoe Clear Liquid Glass Icon Mode (Toggleable in Control Center) */
-.os-root[data-clear-icons='true'] .mac-icon-wrap,
-.os-root[data-clear-icons='true'] .mac-gloss-squircle {
-  filter: grayscale(0.92) brightness(1.18) contrast(1.08) drop-shadow(0 5px 10px rgba(0, 0, 0, 0.3));
-  opacity: 0.92;
-}
-.os-root[data-clear-icons='true'] .mac-icon-wrap svg,
-.os-root[data-clear-icons='true'] .mac-gloss-squircle {
-  border-radius: 22.5%;
-  box-shadow:
-    inset 0 1.5px 1px rgba(255, 255, 255, 0.72),
-    inset 0 -1px 1px rgba(255, 255, 255, 0.22),
-    0 4px 12px rgba(0, 0, 0, 0.28);
-}
-
-/* Liquid Glass Toast Banner */
 .toast-card {
-  border-radius: 18px !important;
-  box-shadow: var(--lg-bevel), 0 18px 40px rgba(0, 0, 0, 0.4) !important;
+  border-radius: 14px;
 }

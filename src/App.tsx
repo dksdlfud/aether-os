@@ -14,7 +14,6 @@ import { WhiteboardApp } from './apps/whiteboard/WhiteboardApp';
 import { DesktopCanvas } from './components/desktop/DesktopCanvas';
 import { DesktopWidgets } from './components/desktop/DesktopWidgets';
 import { LaunchpadOverlay } from './components/shell/LaunchpadOverlay';
-import { LiquidGlassEngine } from './components/shell/LiquidGlassEngine';
 import { LockScreen } from './components/shell/LockScreen';
 import { MacDock } from './components/shell/MacDock';
 import { MacMenuBar } from './components/shell/MacMenuBar';
@@ -216,7 +215,6 @@ export function App() {
   const accent = useSystemStore((s) => s.accent);
   const wallpaper = useSystemStore((s) => s.wallpaper);
   const glassBlur = useSystemStore((s) => s.glassBlur);
-  const clearGlassIcons = useSystemStore((s) => s.clearGlassIcons);
   const shellMode = useSystemStore((s) => s.shellMode);
 
   const isReady = useVfsStore((s) => s.isReady);
@@ -267,10 +265,8 @@ export function App() {
       data-theme={theme}
       data-accent={accent}
       data-blur={String(glassBlur)}
-      data-clear-icons={String(clearGlassIcons)}
       style={{ backgroundImage: `url(${wallpaper})` }}
     >
-      <LiquidGlassEngine />
       <h1 className="sr-only">AetherOS 개인용 웹 데스크톱 운영체제</h1>
 
       {isMobileShell ? (

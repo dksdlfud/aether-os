@@ -216,9 +216,9 @@ export function WindowFrame({
           />
         ))}
 
-      {/* Authentic macOS Tahoe Liquid Glass Traffic-Light Titlebar */}
+      {/* Authentic macOS Sonoma Traffic-Light Titlebar */}
       <header
-        className="window-titlebar mac-titlebar lg-reactive"
+        className="window-titlebar mac-titlebar"
         onMouseDown={handleTitleMouseDown}
         onDoubleClick={() => toggleMaximize(win.id)}
       >

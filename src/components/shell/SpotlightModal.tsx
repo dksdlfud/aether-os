@@ -156,7 +156,7 @@ export function SpotlightModal() {
         if (e.target === e.currentTarget) setSpotlightOpen(false);
       }}
     >
-      <div className="os-popover mac-spotlight-panel lg-reactive" role="dialog" aria-label="Spotlight 검색">
+      <div className="os-popover mac-spotlight-panel" role="dialog" aria-label="Spotlight 검색">
         {/* Authentic macOS Spotlight Input Bar */}
         <div className="mac-spotlight-input-row">
           <Search size={22} strokeWidth={2.1} color="var(--text-secondary)" style={{ flexShrink: 0 }} />

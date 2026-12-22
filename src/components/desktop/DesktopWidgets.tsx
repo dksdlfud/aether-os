@@ -30,7 +30,7 @@ function SonomaCalendarWidget({ now, onClick }: { now: Date; onClick: () => void
   return (
     <button
       type="button"
-      className="sonoma-widget-card sonoma-cal-widget lg-reactive"
+      className="sonoma-widget-card sonoma-cal-widget"
       onClick={onClick}
       title="캘린더 열기"
     >
@@ -64,26 +64,9 @@ function SonomaAnalogClockWidget({ now }: { now: Date }) {
   const hourDeg = hour * 30;
 
   return (
-    <div className="sonoma-widget-card sonoma-clock-widget lg-reactive" aria-label="아날로그 시계">
-      <svg viewBox="0 0 140 140" width="138" height="138" aria-hidden="true">
-        <defs>
-          <linearGradient id="lg-clock-face" x1="0" y1="0" x2="0" y2="140" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.62)" />
-            <stop offset="48%" stopColor="rgba(255,255,255,0.28)" />
-            <stop offset="100%" stopColor="rgba(255,255,255,0.42)" />
-          </linearGradient>
-          <linearGradient id="lg-clock-rim" x1="20" y1="8" x2="120" y2="132" gradientUnits="userSpaceOnUse">
-            <stop offset="0%" stopColor="rgba(255,255,255,0.9)" />
-            <stop offset="50%" stopColor="rgba(255,255,255,0.22)" />
-            <stop offset="100%" stopColor="rgba(255,255,255,0.65)" />
-          </linearGradient>
-        </defs>
-        <circle cx="70" cy="70" r="64" fill="url(#lg-clock-face)" stroke="url(#lg-clock-rim)" strokeWidth="1.6" />
-        {/* Optical upper glass specular arc */}
-        <path
-          d="M 22 46 A 56 56 0 0 1 118 46 A 70 42 0 0 0 22 46 Z"
-          fill="rgba(255,255,255,0.26)"
-        />
+    <div className="sonoma-widget-card sonoma-clock-widget" aria-label="아날로그 시계">
+      <svg viewBox="0 0 140 140" width="136" height="136" aria-hidden="true">
+        <circle cx="70" cy="70" r="65" fill="#ffffff" />
         {/* 60 minute ticks */}
         {Array.from({ length: 60 }, (_, i) => {
           const isHour = i % 5 === 0;
@@ -91,10 +74,10 @@ function SonomaAnalogClockWidget({ now }: { now: Date }) {
             <line
               key={i}
               x1="70"
-              y1={isHour ? '11' : '12.5'}
+              y1={isHour ? '10' : '11.5'}
               x2="70"
-              y2={isHour ? '17' : '15.5'}
-              stroke={isHour ? 'rgba(15,23,42,0.88)' : 'rgba(15,23,42,0.38)'}
+              y2={isHour ? '16' : '14.5'}
+              stroke={isHour ? '#1e293b' : '#94a3b8'}
               strokeWidth={isHour ? '1.8' : '1'}
               transform={`rotate(${i * 6} 70 70)`}
             />
@@ -112,9 +95,9 @@ function SonomaAnalogClockWidget({ now }: { now: Date }) {
               x={x}
               y={y}
               textAnchor="middle"
-              fill="#0f172a"
+              fill="#111827"
               fontSize="13.5"
-              fontWeight="700"
+              fontWeight="600"
               fontFamily="var(--font-sans)"
             >
               {num}
@@ -127,8 +110,8 @@ function SonomaAnalogClockWidget({ now }: { now: Date }) {
           y1="70"
           x2="70"
           y2="38"
-          stroke="#0f172a"
-          strokeWidth="4.2"
+          stroke="#111827"
+          strokeWidth="4"
           strokeLinecap="round"
           transform={`rotate(${hourDeg} 70 70)`}
         />
@@ -138,23 +121,23 @@ function SonomaAnalogClockWidget({ now }: { now: Date }) {
           y1="70"
           x2="70"
           y2="23"
-          stroke="#0f172a"
-          strokeWidth="3.1"
+          stroke="#111827"
+          strokeWidth="3"
           strokeLinecap="round"
           transform={`rotate(${minDeg} 70 70)`}
         />
-        {/* Luminous orange second hand */}
+        {/* Orange second hand */}
         <line
           x1="70"
           y1="82"
           x2="70"
           y2="18"
-          stroke="#ff6b00"
-          strokeWidth="1.6"
+          stroke="#ff9500"
+          strokeWidth="1.5"
           strokeLinecap="round"
           transform={`rotate(${secDeg} 70 70)`}
         />
-        <circle cx="70" cy="70" r="3.8" fill="#ff6b00" />
+        <circle cx="70" cy="70" r="3.6" fill="#ff9500" />
         <circle cx="70" cy="70" r="1.4" fill="#ffffff" />
       </svg>
     </div>
@@ -351,7 +334,7 @@ export function DesktopWidgets() {
           </div>
           <button
             type="button"
-            className="sonoma-widget-card sonoma-photo-widget lg-reactive"
+            className="sonoma-widget-card sonoma-photo-widget"
             onClick={() => openApp('media')}
             title="미디어 스튜디오 열기"
           >
