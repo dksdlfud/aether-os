@@ -43,6 +43,7 @@ const SIDEBAR_PLACES = [
   { label: '사진', path: '/Pictures' },
   { label: '음악', path: '/Music' },
   { label: '다운로드', path: '/Downloads' },
+  { label: '서체 (Fonts)', path: '/Fonts' },
   { label: '전체 루트 (/)', path: '/' },
   { label: '휴지통', path: '/Trash' },
 ];

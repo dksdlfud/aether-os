@@ -77,6 +77,7 @@ export async function createDefaultSeedNodes(): Promise<VfsNode[]> {
     makeFolder('/Pictures', now),
     makeFolder('/Music', now),
     makeFolder('/Downloads', now),
+    makeFolder('/Fonts', now),
     makeFolder('/Trash', now),
   ];
 }
@@ -88,6 +89,13 @@ export async function loadOrSeedVfs(): Promise<Record<string, VfsNode>> {
     const map: Record<string, VfsNode> = {};
     for (const node of existing) {
       map[node.path] = node;
+    }
+
+    // Ensure /Fonts directory exists for existing workspaces
+    if (!map['/Fonts']) {
+      const fontsFolder = makeFolder('/Fonts', Date.now());
+      await db.put('vfs_nodes', fontsFolder);
+      map['/Fonts'] = fontsFolder;
     }
 
     // One-time cleanup of built-in demo files for existing workspaces
@@ -176,6 +184,9 @@ export interface SyncSnapshotSettings {
   kanbanCards?: KanbanCard[];
   widgets?: DesktopWidgetsConfig;
   shellMode?: ShellModePreference;
+  desktopSnapToGrid?: boolean;
+  systemFont?: string;
+  monoFont?: string;
 }
 
 export interface SyncSnapshotPayload {
@@ -300,6 +311,7 @@ export async function extractZipToEntries(
         mime.startsWith('image/') ||
         mime.startsWith('audio/') ||
         mime.startsWith('video/') ||
+        mime.startsWith('font/') ||
         mime === 'application/pdf' ||
         mime === 'application/x-hwp' ||
         mime === 'application/hwp+zip' ||

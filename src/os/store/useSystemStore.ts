@@ -27,6 +27,8 @@ interface SystemState {
   isLocked: boolean;
   shellMode: ShellModePreference;
   desktopSnapToGrid: boolean;
+  systemFont: string;
+  monoFont: string;
 
   spotlightOpen: boolean;
   controlCenterOpen: boolean;
@@ -56,6 +58,8 @@ interface SystemState {
   setLockPasscode: (code: string) => void;
   setShellMode: (mode: ShellModePreference) => void;
   setDesktopSnapToGrid: (enabled: boolean) => void;
+  setSystemFont: (fontFamily: string) => void;
+  setMonoFont: (fontFamily: string) => void;
   lockScreen: () => void;
   unlockScreen: (code?: string) => boolean;
 
@@ -182,6 +186,8 @@ export const useSystemStore = create<SystemState>()(
       isLocked: false,
       shellMode: 'auto',
       desktopSnapToGrid: true,
+      systemFont: '',
+      monoFont: '',
 
       spotlightOpen: false,
       controlCenterOpen: false,
@@ -220,6 +226,8 @@ export const useSystemStore = create<SystemState>()(
       setLockPasscode: (lockPasscode) => set({ lockPasscode }),
       setShellMode: (shellMode) => set({ shellMode }),
       setDesktopSnapToGrid: (desktopSnapToGrid) => set({ desktopSnapToGrid }),
+      setSystemFont: (systemFont) => set({ systemFont }),
+      setMonoFont: (monoFont) => set({ monoFont }),
       lockScreen: () =>
         set({
           isLocked: true,
@@ -430,6 +438,8 @@ export const useSystemStore = create<SystemState>()(
         lockPasscode: state.lockPasscode,
         shellMode: state.shellMode,
         desktopSnapToGrid: state.desktopSnapToGrid,
+        systemFont: state.systemFont,
+        monoFont: state.monoFont,
         notes: state.notes,
         kanbanCards: state.kanbanCards,
         widgets: state.widgets,

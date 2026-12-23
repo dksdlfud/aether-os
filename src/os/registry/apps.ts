@@ -331,12 +331,12 @@ export const APP_DEFINITIONS: Record<AppId, AppDefinition> = {
     id: 'settings',
     name: '시스템 설정',
     shortName: '설정',
-    subtitle: '테마, 위젯, Drive 동기화 & 백업',
+    subtitle: '테마, 서체(폰트), 위젯, Drive 동기화',
     category: 'system',
-    defaultWidth: 820,
-    defaultHeight: 560,
-    minWidth: 560,
-    minHeight: 400,
+    defaultWidth: 860,
+    defaultHeight: 590,
+    minWidth: 580,
+    minHeight: 420,
     accentBg: '#272c36',
     accentFg: '#cbd5e1',
     singleton: true,
@@ -371,7 +371,7 @@ export const ALL_APPS: AppId[] = [
 /** Backwards-compatible alias used by Spotlight & search */
 export const DOCK_APPS: AppId[] = ALL_APPS;
 
-/** Core macOS Dock pinned apps (Launchpad opens all 22 categorized apps) */
+/** Curated core macOS Dock apps (Launchpad opens all 22 categorized apps; running apps appear automatically) */
 export const PINNED_TASKBAR_APPS: AppId[] = [
   'files',
   'hwp',
@@ -380,9 +380,7 @@ export const PINNED_TASKBAR_APPS: AppId[] = [
   'powerpoint',
   'calendar',
   'notes',
-  'blocknote',
-  'excalidraw',
-  'media',
+  'calculator',
   'editor',
   'terminal',
   'settings',

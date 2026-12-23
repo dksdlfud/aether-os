@@ -17,6 +17,7 @@ import {
   getParentPath,
   guessMimeType,
   isEncryptedNode,
+  isFontNode,
   joinPath,
   normalizePath,
 } from '../vfs/pathUtils';
@@ -80,6 +81,7 @@ const PROTECTED_PATHS = new Set([
   '/Pictures',
   '/Music',
   '/Downloads',
+  '/Fonts',
   '/Trash',
 ]);
 
@@ -433,6 +435,7 @@ export const useVfsStore = create<VfsState>((set, get) => ({
         mime.startsWith('image/') ||
         mime.startsWith('audio/') ||
         mime.startsWith('video/') ||
+        mime.startsWith('font/') ||
         mime === 'application/pdf' ||
         mime === 'application/zip' ||
         mime === 'application/x-hwp' ||
@@ -452,7 +455,11 @@ export const useVfsStore = create<VfsState>((set, get) => ({
         lowerName.endsWith('.swf') ||
         lowerName.endsWith('.sqlite') ||
         lowerName.endsWith('.sqlite3') ||
-        lowerName.endsWith('.db');
+        lowerName.endsWith('.db') ||
+        lowerName.endsWith('.ttf') ||
+        lowerName.endsWith('.otf') ||
+        lowerName.endsWith('.woff') ||
+        lowerName.endsWith('.woff2');
 
       const content = isBinary ? await readFileAsDataUrl(file) : await file.text();
       await get().writeFile(destPath, content, mime);
@@ -719,6 +726,24 @@ export const useVfsStore = create<VfsState>((set, get) => ({
 
     if (node.name.toLowerCase().endsWith('.zip')) {
       void get().extractZipNode(node.path);
+      return;
+    }
+
+    if (isFontNode(node)) {
+      if (node.parentPath !== '/Fonts') {
+        void (async () => {
+          if (!get().exists('/Fonts')) {
+            await get().createFolder('/', 'Fonts');
+          }
+          await get().copyNode(node.path, '/Fonts');
+          useSystemStore
+            .getState()
+            .notify('서체 설치됨', `'${node.name}' 폰트를 /Fonts 폴더에 추가했습니다.`, 'success');
+        })();
+      }
+      useWindowStore
+        .getState()
+        .openApp('settings', { initialTab: 'fonts' }, '시스템 설정 — 서체 (폰트)');
       return;
     }
 

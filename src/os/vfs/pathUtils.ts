@@ -118,6 +118,14 @@ export function guessMimeType(filename: string): string {
     case 'mp4':
     case 'webm':
       return 'video/mp4';
+    case 'ttf':
+      return 'font/ttf';
+    case 'otf':
+      return 'font/otf';
+    case 'woff':
+      return 'font/woff';
+    case 'woff2':
+      return 'font/woff2';
     case 'zip':
       return 'application/zip';
     default:
@@ -138,6 +146,12 @@ export function isImageNode(node: VfsNode): boolean {
   if (node.type !== 'file' || isEncryptedNode(node)) return false;
   if (node.mimeType.startsWith('image/')) return true;
   return ['png', 'jpg', 'jpeg', 'webp', 'gif', 'svg'].includes(getExtension(node.name));
+}
+
+export function isFontNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  if (node.mimeType.startsWith('font/')) return true;
+  return ['ttf', 'otf', 'woff', 'woff2'].includes(getExtension(node.name));
 }
 
 export function isAudioOrVideoNode(node: VfsNode): boolean {
@@ -218,6 +232,7 @@ export function isSqliteNode(node: VfsNode): boolean {
 
 export function getAssociatedApp(node: VfsNode): AppId {
   if (node.type === 'folder') return 'files';
+  if (isFontNode(node)) return 'settings';
   if (isHwpNode(node)) return 'hwp';
   if (isDocxNode(node)) return 'word';
   if (isXlsxNode(node)) return 'excel';

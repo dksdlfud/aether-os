@@ -18,6 +18,7 @@ import {
   Shapes,
   ShieldCheck,
   Table2,
+  Type,
 } from 'lucide-react';
 import { APP_DEFINITIONS } from '../../os/registry/apps';
 import type { AppId, VfsNode } from '../../os/types';
@@ -28,6 +29,7 @@ import {
   isDocxNode,
   isEncryptedNode,
   isExcalidrawNode,
+  isFontNode,
   isHwpNode,
   isImageNode,
   isPptxNode,
@@ -509,6 +511,22 @@ export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number
         }}
       >
         <Lock size={Math.round(size * 0.5)} color="#fbbf24" />
+      </span>
+    );
+  }
+
+  if (isFontNode(node)) {
+    return (
+      <span
+        className="app-squircle mac-gloss-squircle"
+        style={{
+          width: size,
+          height: size,
+          background: 'linear-gradient(155deg, #6366f1 0%, #4338ca 100%)',
+          border: '1px solid rgba(255, 255, 255, 0.22)',
+        }}
+      >
+        <Type size={Math.round(size * 0.5)} color="#ffffff" />
       </span>
     );
   }

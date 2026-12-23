@@ -38,6 +38,9 @@
   --surface-panel: #2c2c2e;
   --surface-panel-hover: #363638;
   --surface-panel-active: #424245;
+  --surface-card: #28282a;
+  --surface-toolbar: #262628;
+  --surface-hover: #363638;
   --surface-input: #161618;
 
   --text-primary: rgba(255, 255, 255, 0.92);
@@ -79,6 +82,9 @@
   --surface-panel: #f2f2f5;
   --surface-panel-hover: #e7e7ec;
   --surface-panel-active: #dcdce2;
+  --surface-card: #f5f5f7;
+  --surface-toolbar: #f3f3f5;
+  --surface-hover: #e7e7ec;
   --surface-input: #ffffff;
 
   --text-primary: rgba(0, 0, 0, 0.88);
@@ -192,6 +198,7 @@ select {
   height: 100vh;
   overflow: hidden;
   color: var(--text-primary);
+  font-family: var(--font-sans);
   background-color: var(--m3-surface);
   background-size: cover;
   background-position: center;
@@ -227,7 +234,7 @@ select {
   background: var(--surface-glass-strong);
   border: 1px solid var(--border-strong);
   box-shadow: var(--shadow-popover);
-  border-radius: var(--radius-xl);
+  border-radius: 12px;
 }
 .os-root[data-blur='true'] .os-popover {
   backdrop-filter: blur(28px) saturate(135%);
@@ -247,183 +254,8 @@ select {
 }
 
 /* ==========================================================================
-   Unified Windows 11 + Material 3 Bottom Taskbar
+   Mobile Shell Top Bar Compatibility
    ========================================================================== */
-.os-taskbar {
-  position: fixed;
-  left: 0;
-  right: 0;
-  bottom: 0;
-  height: var(--taskbar-h);
-  z-index: 9000;
-  display: grid;
-  grid-template-columns: 1fr auto 1fr;
-  align-items: center;
-  padding: 0 14px;
-  background: var(--taskbar-bg);
-  border-top: 1px solid var(--taskbar-border);
-  color: var(--text-primary);
-}
-.os-root[data-blur='true'] .os-taskbar {
-  backdrop-filter: blur(26px) saturate(135%);
-  -webkit-backdrop-filter: blur(26px) saturate(135%);
-}
-
-.tb-left {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  min-width: 0;
-}
-
-.tb-center {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-}
-
-.tb-right {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 6px;
-}
-
-.tb-icon-btn {
-  position: relative;
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-sm);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.16s var(--ease-m3), transform 0.12s var(--ease-m3);
-}
-.tb-icon-btn:hover {
-  background: var(--surface-panel-hover);
-}
-.tb-icon-btn:active {
-  transform: scale(0.94);
-}
-.tb-icon-btn.is-active {
-  background: var(--surface-panel-active);
-}
-
-.tb-start-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: var(--radius-pill);
-  border: none;
-  background: var(--accent-soft);
-  color: var(--accent);
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: background 0.16s var(--ease-m3), transform 0.12s var(--ease-m3);
-}
-.tb-start-btn:hover,
-.tb-start-btn.is-active {
-  background: var(--accent);
-  color: var(--accent-text);
-}
-.tb-start-btn:active {
-  transform: scale(0.94);
-}
-
-.tb-search-pill {
-  height: 38px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background: var(--surface-panel);
-  color: var(--text-secondary);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12.5px;
-  font-weight: 500;
-  cursor: pointer;
-  margin-right: 4px;
-  transition: background 0.15s ease, border-color 0.15s ease;
-}
-.tb-search-pill:hover {
-  background: var(--surface-panel-hover);
-  border-color: var(--border-strong);
-  color: var(--text-primary);
-}
-
-.tb-indicator {
-  position: absolute;
-  bottom: 3px;
-  width: 6px;
-  height: 3px;
-  border-radius: var(--radius-pill);
-  background: var(--text-muted);
-  transition: width 0.2s var(--ease-m3), background 0.2s ease;
-}
-.tb-icon-btn.is-active .tb-indicator {
-  width: 18px;
-  background: var(--accent);
-}
-
-.tb-tooltip {
-  position: absolute;
-  bottom: calc(100% + 10px);
-  left: 50%;
-  transform: translateX(-50%) translateY(4px);
-  padding: 5px 10px;
-  border-radius: var(--radius-xs);
-  font-size: 11.5px;
-  font-weight: 500;
-  white-space: nowrap;
-  background: var(--surface-glass-strong);
-  color: var(--text-primary);
-  border: 1px solid var(--border-strong);
-  box-shadow: 0 8px 20px rgba(0, 0, 0, 0.3);
-  opacity: 0;
-  pointer-events: none;
-  transition: opacity 0.14s ease, transform 0.14s ease;
-}
-.tb-icon-btn:hover .tb-tooltip {
-  opacity: 1;
-  transform: translateX(-50%) translateY(0);
-}
-
-.tb-divider {
-  width: 1px;
-  height: 24px;
-  background: var(--border-subtle);
-  margin: 0 4px;
-}
-
-.tb-tray-pill {
-  height: 38px;
-  padding: 0 11px;
-  border-radius: var(--radius-pill);
-  border: 1px solid transparent;
-  background: var(--surface-panel);
-  color: var(--text-primary);
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  font-size: 12px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-.tb-tray-pill:hover,
-.tb-tray-pill.is-active {
-  background: var(--surface-panel-hover);
-  border-color: var(--border-subtle);
-}
-
-/* MobileShell legacy bar class compatibility */
 .os-topbar {
   display: flex;
   align-items: center;
@@ -458,75 +290,6 @@ select {
   height: 6px;
   border-radius: 50%;
   background: var(--accent);
-}
-
-/* ==========================================================================
-   Material 3 Start Menu / Categorized App Drawer
-   ========================================================================== */
-.m3-start-menu {
-  position: fixed;
-  bottom: calc(var(--taskbar-h) + 12px);
-  left: 50%;
-  transform: translateX(-50%);
-  width: min(780px, calc(100vw - 24px));
-  max-height: min(620px, calc(100vh - var(--taskbar-h) - 24px));
-  z-index: 9400;
-  display: flex;
-  flex-direction: column;
-  overflow: hidden;
-  animation: slideUpM3 0.22s var(--ease-m3-decel);
-}
-
-@keyframes slideUpM3 {
-  from {
-    opacity: 0;
-    transform: translateX(-50%) translateY(14px) scale(0.985);
-  }
-  to {
-    opacity: 1;
-    transform: translateX(-50%) translateY(0) scale(1);
-  }
-}
-
-.m3-chip {
-  height: 32px;
-  padding: 0 14px;
-  border-radius: var(--radius-pill);
-  border: 1px solid var(--border-subtle);
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 12.5px;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: background 0.14s ease, color 0.14s ease, border-color 0.14s ease;
-}
-.m3-chip:hover {
-  background: var(--surface-panel-hover);
-  color: var(--text-primary);
-}
-.m3-chip.is-selected {
-  background: var(--accent-soft);
-  border-color: transparent;
-  color: var(--accent);
-}
-
-.m3-app-tile {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: var(--radius-md);
-  border: 1px solid transparent;
-  background: transparent;
-  color: var(--text-primary);
-  text-align: left;
-  cursor: pointer;
-  transition: background 0.14s ease, border-color 0.14s ease;
-}
-.m3-app-tile:hover {
-  background: var(--surface-panel);
-  border-color: var(--border-subtle);
 }
 
 /* ==========================================================================
@@ -2318,7 +2081,7 @@ body.os-window-dragging iframe {
   border: none;
   background: transparent;
   color: var(--text-secondary);
-  font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   text-align: right;
   outline: none;
@@ -2335,7 +2098,7 @@ body.os-window-dragging iframe {
 }
 
 .sci-result-readout {
-  font-family: -apple-system, BlinkMacSystemFont, 'SF Pro Display', system-ui, sans-serif;
+  font-family: var(--font-sans);
   font-size: 30px;
   font-weight: 300;
   letter-spacing: -0.02em;
@@ -2513,7 +2276,7 @@ body.os-window-dragging iframe {
 .sci-history-expr {
   font-size: 11px;
   color: var(--text-secondary);
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   word-break: break-all;
 }
 .sci-history-res {
@@ -2592,7 +2355,7 @@ body.os-window-dragging iframe {
   position: absolute;
   bottom: 8px;
   left: 8px;
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   font-size: 11px;
   padding: 3px 8px;
   border-radius: 6px;
@@ -2629,7 +2392,7 @@ body.os-window-dragging iframe {
   letter-spacing: 0.02em;
 }
 .sci-cas-val {
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);
@@ -2685,7 +2448,7 @@ body.os-window-dragging iframe {
   border: 1px solid var(--border-subtle);
   background: var(--surface-window);
   color: var(--text-primary);
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
   text-align: center;
   outline: none;
@@ -2715,7 +2478,7 @@ body.os-window-dragging iframe {
 
 .sci-matrix-pre {
   margin: 0;
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   font-size: 12.5px;
   line-height: 1.5;
   color: var(--text-primary);
@@ -2777,7 +2540,7 @@ body.os-window-dragging iframe {
   color: var(--text-secondary);
 }
 .sci-base-row code {
-  font-family: ui-monospace, SFMono-Regular, monospace;
+  font-family: var(--font-mono);
   font-size: 13px;
   font-weight: 600;
   color: var(--text-primary);

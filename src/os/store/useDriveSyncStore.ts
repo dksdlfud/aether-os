@@ -59,6 +59,9 @@ function extractSettingsSnapshot(): SyncSnapshotSettings {
     kanbanCards: s.kanbanCards,
     widgets: s.widgets,
     shellMode: s.shellMode,
+    desktopSnapToGrid: s.desktopSnapToGrid,
+    systemFont: s.systemFont,
+    monoFont: s.monoFont,
   };
 }
 
@@ -460,6 +463,10 @@ export const useDriveSyncStore = create<DriveSyncState>()(
                   kanbanCards: payload.settings.kanbanCards ?? curSys.kanbanCards,
                   widgets: payload.settings.widgets ?? curSys.widgets,
                   shellMode: payload.settings.shellMode ?? curSys.shellMode,
+                  desktopSnapToGrid:
+                    payload.settings.desktopSnapToGrid ?? curSys.desktopSnapToGrid,
+                  systemFont: payload.settings.systemFont ?? curSys.systemFont,
+                  monoFont: payload.settings.monoFont ?? curSys.monoFont,
                 });
               }
             } finally {

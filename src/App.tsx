@@ -1,15 +1,5 @@
 import { AlertCircle, Loader2 } from 'lucide-react';
 import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
-import { CodePadApp } from './apps/editor/CodePadApp';
-import { FilesApp } from './apps/files/FilesApp';
-import { HangulApp } from './apps/hwp/HangulApp';
-import { KanbanApp } from './apps/kanban/KanbanApp';
-import { MediaApp } from './apps/media/MediaApp';
-import { NotesApp } from './apps/notes/NotesApp';
-import { SettingsApp } from './apps/settings/SettingsApp';
-import { TerminalApp } from './apps/terminal/TerminalApp';
-import { DataViewerApp } from './apps/viewer/DataViewerApp';
-import { WhiteboardApp } from './apps/whiteboard/WhiteboardApp';
 import { DesktopCanvas } from './components/desktop/DesktopCanvas';
 import { DesktopWidgets } from './components/desktop/DesktopWidgets';
 import { LaunchpadOverlay } from './components/shell/LaunchpadOverlay';
@@ -23,12 +13,24 @@ import { SystemModals } from './components/shell/SystemModals';
 import { GenieOverlay } from './components/window/GenieOverlay';
 import { SnapPreviewOverlay } from './components/window/SnapPreviewOverlay';
 import { WindowFrame } from './components/window/WindowFrame';
+import { applyOsFonts, syncVfsFontsToDocument } from './os/fonts/fontManager';
 import { useDriveSyncStore } from './os/store/useDriveSyncStore';
 import { useSystemStore } from './os/store/useSystemStore';
 import { useVfsStore } from './os/store/useVfsStore';
 import { useWindowStore } from './os/store/useWindowStore';
 import type { WindowInstance } from './os/types';
 
+// Lazy-load all built-in apps so initial desktop boot stays fast and lightweight
+const FilesApp = lazy(() => import('./apps/files/FilesApp').then((m) => ({ default: m.FilesApp })));
+const HangulApp = lazy(() => import('./apps/hwp/HangulApp').then((m) => ({ default: m.HangulApp })));
+const CodePadApp = lazy(() => import('./apps/editor/CodePadApp').then((m) => ({ default: m.CodePadApp })));
+const TerminalApp = lazy(() => import('./apps/terminal/TerminalApp').then((m) => ({ default: m.TerminalApp })));
+const KanbanApp = lazy(() => import('./apps/kanban/KanbanApp').then((m) => ({ default: m.KanbanApp })));
+const DataViewerApp = lazy(() => import('./apps/viewer/DataViewerApp').then((m) => ({ default: m.DataViewerApp })));
+const WhiteboardApp = lazy(() => import('./apps/whiteboard/WhiteboardApp').then((m) => ({ default: m.WhiteboardApp })));
+const MediaApp = lazy(() => import('./apps/media/MediaApp').then((m) => ({ default: m.MediaApp })));
+const NotesApp = lazy(() => import('./apps/notes/NotesApp').then((m) => ({ default: m.NotesApp })));
+const SettingsApp = lazy(() => import('./apps/settings/SettingsApp').then((m) => ({ default: m.SettingsApp })));
 const CalculatorApp = lazy(() => import('./apps/calculator/CalculatorApp'));
 const WordApp = lazy(() => import('./apps/office/WordApp'));
 const ExcelApp = lazy(() => import('./apps/office/ExcelApp'));
@@ -42,18 +44,18 @@ const RuffleApp = lazy(() => import('./apps/ruffle/RuffleApp'));
 const SqliteStudioApp = lazy(() => import('./apps/sqlite/SqliteStudioApp'));
 const CyberChefApp = lazy(() => import('./apps/cyberchef/CyberChefApp'));
 
-class OfficeErrorBoundary extends Component<
+class AppWindowBoundary extends Component<
   { label: string; children: ReactNode },
   { hasError: boolean; message: string; retryKey: number }
 > {
   state = { hasError: false, message: '', retryKey: 0 };
 
   static getDerivedStateFromError(error: Error) {
-    return { hasError: true, message: error.message || '엔진을 불러오지 못했습니다.' };
+    return { hasError: true, message: error.message || '앱 엔진을 불러오지 못했습니다.' };
   }
 
   componentDidCatch(_error: Error, _info: ErrorInfo) {
-    // Error is displayed inside the app window without crashing the OS shell
+    // Error is isolated inside the window without crashing the OS shell
   }
 
   render() {
@@ -91,11 +93,15 @@ class OfficeErrorBoundary extends Component<
         </div>
       );
     }
-    return <Suspense key={this.state.retryKey} fallback={<OfficeLoadingFallback label={this.props.label} />}>{this.props.children}</Suspense>;
+    return (
+      <Suspense key={this.state.retryKey} fallback={<AppLoadingFallback label={this.props.label} />}>
+        {this.props.children}
+      </Suspense>
+    );
   }
 }
 
-function OfficeLoadingFallback({ label }: { label: string }) {
+function AppLoadingFallback({ label }: { label: string }) {
   return (
     <div
       style={{
@@ -111,8 +117,8 @@ function OfficeLoadingFallback({ label }: { label: string }) {
         fontSize: 13,
       }}
     >
-      <Loader2 size={22} className="spin" />
-      <span>{label} 엔진을 불러오는 중...</span>
+      <Loader2 size={20} className="spin" />
+      <span>{label} 불러오는 중...</span>
     </div>
   );
 }
@@ -120,97 +126,137 @@ function OfficeLoadingFallback({ label }: { label: string }) {
 function renderWindowContent(win: WindowInstance) {
   switch (win.appId) {
     case 'files':
-      return <FilesApp win={win} />;
+      return (
+        <AppWindowBoundary label="Finder">
+          <FilesApp win={win} />
+        </AppWindowBoundary>
+      );
     case 'hwp':
-      return <HangulApp win={win} />;
+      return (
+        <AppWindowBoundary label="한글 (rhwp)">
+          <HangulApp win={win} />
+        </AppWindowBoundary>
+      );
     case 'word':
       return (
-        <OfficeErrorBoundary label="워드 (DOCX)">
+        <AppWindowBoundary label="워드 (DOCX)">
           <WordApp win={win} />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'excel':
       return (
-        <OfficeErrorBoundary label="엑셀 (XLSX)">
+        <AppWindowBoundary label="엑셀 (XLSX)">
           <ExcelApp win={win} />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'powerpoint':
       return (
-        <OfficeErrorBoundary label="파워포인트 (PPTX)">
+        <AppWindowBoundary label="파워포인트 (PPTX)">
           <PowerPointApp win={win} />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'excalidraw':
       return (
-        <OfficeErrorBoundary label="Excalidraw">
+        <AppWindowBoundary label="Excalidraw">
           <ExcalidrawApp win={win} />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'photostudio':
       return (
-        <OfficeErrorBoundary label="포토 스튜디오">
+        <AppWindowBoundary label="포토 스튜디오">
           <PhotoStudioApp />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'blocknote':
       return (
-        <OfficeErrorBoundary label="BlockNote">
+        <AppWindowBoundary label="BlockNote">
           <BlockNoteApp win={win} />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'calendar':
       return (
-        <OfficeErrorBoundary label="캘린더">
+        <AppWindowBoundary label="캘린더">
           <CalendarApp />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'converter':
       return (
-        <OfficeErrorBoundary label="미디어 변환기">
+        <AppWindowBoundary label="미디어 변환기">
           <MediaConverterApp />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'ruffle':
       return (
-        <OfficeErrorBoundary label="Ruffle 플래시">
+        <AppWindowBoundary label="Ruffle 플래시">
           <RuffleApp win={win} />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'sqlite':
       return (
-        <OfficeErrorBoundary label="SQLite Studio">
+        <AppWindowBoundary label="SQLite Studio">
           <SqliteStudioApp win={win} />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'cyberchef':
       return (
-        <OfficeErrorBoundary label="CyberChef">
+        <AppWindowBoundary label="CyberChef">
           <CyberChefApp />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'editor':
-      return <CodePadApp win={win} />;
+      return (
+        <AppWindowBoundary label="CodePad">
+          <CodePadApp win={win} />
+        </AppWindowBoundary>
+      );
     case 'terminal':
-      return <TerminalApp win={win} />;
+      return (
+        <AppWindowBoundary label="터미널">
+          <TerminalApp win={win} />
+        </AppWindowBoundary>
+      );
     case 'kanban':
-      return <KanbanApp />;
+      return (
+        <AppWindowBoundary label="칸반 보드">
+          <KanbanApp />
+        </AppWindowBoundary>
+      );
     case 'viewer':
-      return <DataViewerApp win={win} />;
+      return (
+        <AppWindowBoundary label="데이터 & PDF 뷰어">
+          <DataViewerApp win={win} />
+        </AppWindowBoundary>
+      );
     case 'whiteboard':
-      return <WhiteboardApp win={win} />;
+      return (
+        <AppWindowBoundary label="화이트보드">
+          <WhiteboardApp win={win} />
+        </AppWindowBoundary>
+      );
     case 'media':
-      return <MediaApp win={win} />;
+      return (
+        <AppWindowBoundary label="미디어 스튜디오">
+          <MediaApp win={win} />
+        </AppWindowBoundary>
+      );
     case 'notes':
-      return <NotesApp />;
+      return (
+        <AppWindowBoundary label="노트 & 할 일">
+          <NotesApp />
+        </AppWindowBoundary>
+      );
     case 'calculator':
       return (
-        <OfficeErrorBoundary label="공학용 계산기">
+        <AppWindowBoundary label="공학용 계산기">
           <CalculatorApp />
-        </OfficeErrorBoundary>
+        </AppWindowBoundary>
       );
     case 'settings':
-      return <SettingsApp win={win} />;
+      return (
+        <AppWindowBoundary label="시스템 설정">
+          <SettingsApp win={win} />
+        </AppWindowBoundary>
+      );
   }
 }
 
@@ -220,8 +266,11 @@ export function App() {
   const wallpaper = useSystemStore((s) => s.wallpaper);
   const glassBlur = useSystemStore((s) => s.glassBlur);
   const shellMode = useSystemStore((s) => s.shellMode);
+  const systemFont = useSystemStore((s) => s.systemFont);
+  const monoFont = useSystemStore((s) => s.monoFont);
 
   const isReady = useVfsStore((s) => s.isReady);
+  const nodes = useVfsStore((s) => s.nodes);
   const initVfs = useVfsStore((s) => s.initVfs);
 
   const windows = useWindowStore((s) => s.windows);
@@ -244,6 +293,17 @@ export function App() {
   useEffect(() => {
     void initVfs();
   }, [initVfs]);
+
+  // Register custom user fonts from VFS /Fonts into document.fonts whenever VFS changes
+  useEffect(() => {
+    if (!isReady) return;
+    void syncVfsFontsToDocument(nodes);
+  }, [isReady, nodes]);
+
+  // Apply chosen custom UI & monospace fonts live across the entire OS
+  useEffect(() => {
+    applyOsFonts(systemFont, monoFont);
+  }, [systemFont, monoFont]);
 
   const isMobileShell =
     shellMode === 'mobile' || (shellMode === 'auto' && viewportW < 768);

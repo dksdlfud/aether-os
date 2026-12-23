@@ -1,5 +1,6 @@
 import {
   ArchiveRestore,
+  Check,
   Cloud,
   CloudCheck,
   CloudDownload,
@@ -8,20 +9,29 @@ import {
   Copy,
   Download,
   ExternalLink,
+  FolderOpen,
   HardDrive,
   Image as ImageIcon,
   Lock,
   Palette,
   RefreshCw,
   RotateCcw,
+  Trash2,
+  Type,
   Upload,
   User,
 } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import {
+  FONTS_DIR,
+  installFontFileToVfs,
+  listInstalledFonts,
+} from '../../os/fonts/fontManager';
 import { WALLPAPER_PRESETS } from '../../os/registry/apps';
 import { useDriveSyncStore } from '../../os/store/useDriveSyncStore';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
+import { useWindowStore } from '../../os/store/useWindowStore';
 import type { AccentName, DockSize, WindowInstance } from '../../os/types';
 import { formatBytes } from '../../os/vfs/pathUtils';
 
@@ -33,33 +43,71 @@ const ACCENT_OPTIONS: { id: AccentName; label: string; color: string }[] = [
   { id: 'slate', label: '스틸 슬레이트', color: 'hsl(212, 28%, 48%)' },
 ];
 
-type SettingsTab = 'appearance' | 'wallpaper' | 'security' | 'sync' | 'backup';
+type SettingsTab = 'appearance' | 'wallpaper' | 'fonts' | 'security' | 'sync' | 'backup';
+
+const VALID_TABS: SettingsTab[] = ['appearance', 'wallpaper', 'fonts', 'security', 'sync', 'backup'];
 
 export function SettingsApp({ win }: { win?: WindowInstance }) {
   const sys = useSystemStore();
   const vfs = useVfsStore();
   const drive = useDriveSyncStore();
+  const openApp = useWindowStore((s) => s.openApp);
 
   const initialTab = win?.payload?.initialTab as SettingsTab | undefined;
   const [tab, setTab] = useState<SettingsTab>(
-    initialTab && ['appearance', 'wallpaper', 'security', 'sync', 'backup'].includes(initialTab)
-      ? initialTab
-      : 'appearance'
+    initialTab && VALID_TABS.includes(initialTab) ? initialTab : 'appearance'
   );
   const [confirmReset, setConfirmReset] = useState(false);
   const [clientIdDraft, setClientIdDraft] = useState(drive.clientId);
 
+  // Custom Font Manager state
+  const [fontSampleText, setFontSampleText] = useState(
+    '다람쥐 헌 쳇바퀴에 타고파 · AetherOS 0123456789'
+  );
+  const [fontPreviewSize, setFontPreviewSize] = useState(20);
+  const [isFontDragOver, setIsFontDragOver] = useState(false);
+  const [uploadingFont, setUploadingFont] = useState(false);
+
   useEffect(() => {
-    if (
-      win?.payload?.initialTab &&
-      ['appearance', 'wallpaper', 'security', 'sync', 'backup'].includes(win.payload.initialTab)
-    ) {
+    if (win?.payload?.initialTab && VALID_TABS.includes(win.payload.initialTab as SettingsTab)) {
       setTab(win.payload.initialTab as SettingsTab);
     }
   }, [win?.payload?.initialTab]);
 
   const wallpaperInputRef = useRef<HTMLInputElement>(null);
+  const fontInputRef = useRef<HTMLInputElement>(null);
   const backupZipInputRef = useRef<HTMLInputElement>(null);
+
+  const installedFonts = useMemo(() => listInstalledFonts(vfs.nodes), [vfs.nodes]);
+
+  const handleInstallFontFiles = async (files: FileList | File[]) => {
+    const list = Array.from(files);
+    if (list.length === 0) return;
+    setUploadingFont(true);
+    let okCount = 0;
+    const errors: string[] = [];
+
+    for (const file of list) {
+      try {
+        await installFontFileToVfs(file);
+        okCount++;
+      } catch (err) {
+        errors.push(`${file.name}: ${err instanceof Error ? err.message : '설치 실패'}`);
+      }
+    }
+
+    setUploadingFont(false);
+    if (okCount > 0) {
+      sys.notify(
+        '서체 추가 완료',
+        `${okCount}개의 폰트가 /Fonts 폴더에 설치되었습니다.`,
+        'success'
+      );
+    }
+    if (errors.length > 0) {
+      sys.notify('일부 서체 설치 실패', errors[0], 'warning');
+    }
+  };
 
   const allNodes = Object.values(vfs.nodes);
   const fileCount = allNodes.filter((n) => n.type === 'file').length;
@@ -86,6 +134,15 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
         >
           <ImageIcon size={15} />
           <span>배경화면</span>
+        </button>
+        <button
+          type="button"
+          id="settings-tab-fonts"
+          className={`sidebar-nav-btn ${tab === 'fonts' ? 'is-active' : ''}`}
+          onClick={() => setTab('fonts')}
+        >
+          <Type size={15} />
+          <span>서체 (폰트)</span>
         </button>
         <button
           type="button"
@@ -339,6 +396,340 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
                   </div>
                 </button>
               ))}
+            </div>
+          </>
+        )}
+
+        {tab === 'fonts' && (
+          <>
+            <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 12 }}>
+              <div>
+                <h3 style={{ margin: '0 0 4px', fontSize: 16 }}>서체 (폰트) 관리</h3>
+                <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)' }}>
+                  개인 <code>.ttf</code>, <code>.otf</code>, <code>.woff2</code> 폰트를 직접 추가해 시스템 UI 또는 코드·터미널 폰트로 적용할 수 있습니다.
+                </p>
+              </div>
+              <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                <button
+                  type="button"
+                  className="os-btn"
+                  onClick={() => openApp('files', { initialDir: FONTS_DIR }, '파일 탐색기 — Fonts')}
+                >
+                  <FolderOpen size={13.5} />
+                  <span>/Fonts 열기</span>
+                </button>
+                <button
+                  type="button"
+                  id="btn-upload-font"
+                  className="os-btn os-btn-primary"
+                  disabled={uploadingFont}
+                  onClick={() => fontInputRef.current?.click()}
+                >
+                  <Upload size={13.5} />
+                  <span>{uploadingFont ? '설치 중...' : '폰트 파일 추가'}</span>
+                </button>
+                <input
+                  ref={fontInputRef}
+                  id="input-upload-font"
+                  type="file"
+                  accept=".ttf,.otf,.woff,.woff2"
+                  multiple
+                  style={{ display: 'none' }}
+                  onChange={(e) => {
+                    if (e.target.files && e.target.files.length > 0) {
+                      void handleInstallFontFiles(e.target.files);
+                      e.target.value = '';
+                    }
+                  }}
+                />
+              </div>
+            </div>
+
+            {/* Active System / Mono Font Cards */}
+            <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 10 }}>
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 10,
+                  background: 'var(--surface-panel)',
+                  border: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>
+                  현재 시스템 UI 폰트
+                </div>
+                <div
+                  id="active-system-font-label"
+                  style={{ fontSize: 15, fontWeight: 600, color: 'var(--text-primary)' }}
+                >
+                  {sys.systemFont || 'macOS 기본 서체 (SF Pro / Apple SD)'}
+                </div>
+                {sys.systemFont && (
+                  <button
+                    type="button"
+                    className="os-btn"
+                    style={{ alignSelf: 'flex-start', height: 26, fontSize: 11.5 }}
+                    onClick={() => {
+                      sys.setSystemFont('');
+                      sys.notify('기본 서체 복원', '시스템 UI 폰트를 기본 서체로 되돌렸습니다.', 'info');
+                    }}
+                  >
+                    <RotateCcw size={12} />
+                    <span>기본 서체로 복원</span>
+                  </button>
+                )}
+              </div>
+
+              <div
+                style={{
+                  padding: '12px 14px',
+                  borderRadius: 10,
+                  background: 'var(--surface-panel)',
+                  border: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 6,
+                }}
+              >
+                <div style={{ fontSize: 11, fontWeight: 700, color: 'var(--text-muted)' }}>
+                  현재 고정폭 코드 · 터미널 폰트
+                </div>
+                <div
+                  id="active-mono-font-label"
+                  style={{
+                    fontSize: 15,
+                    fontWeight: 600,
+                    color: 'var(--text-primary)',
+                    fontFamily: 'var(--font-mono)',
+                  }}
+                >
+                  {sys.monoFont || 'SF Mono / JetBrains Mono'}
+                </div>
+                {sys.monoFont && (
+                  <button
+                    type="button"
+                    className="os-btn"
+                    style={{ alignSelf: 'flex-start', height: 26, fontSize: 11.5 }}
+                    onClick={() => {
+                      sys.setMonoFont('');
+                      sys.notify('기본 코드 서체 복원', '고정폭 코드 폰트를 기본 서체로 되돌렸습니다.', 'info');
+                    }}
+                  >
+                    <RotateCcw size={12} />
+                    <span>기본 서체로 복원</span>
+                  </button>
+                )}
+              </div>
+            </div>
+
+            {/* Drag & Drop Upload Zone */}
+            <div
+              onDragOver={(e) => {
+                e.preventDefault();
+                setIsFontDragOver(true);
+              }}
+              onDragLeave={() => setIsFontDragOver(false)}
+              onDrop={(e) => {
+                e.preventDefault();
+                setIsFontDragOver(false);
+                if (e.dataTransfer.files && e.dataTransfer.files.length > 0) {
+                  void handleInstallFontFiles(e.dataTransfer.files);
+                }
+              }}
+              onClick={() => fontInputRef.current?.click()}
+              style={{
+                padding: '18px 16px',
+                borderRadius: 10,
+                border: `1.5px dashed ${isFontDragOver ? 'var(--accent)' : 'var(--border-strong)'}`,
+                background: isFontDragOver ? 'var(--accent-soft)' : 'var(--surface-panel)',
+                display: 'flex',
+                alignItems: 'center',
+                justifyContent: 'center',
+                gap: 12,
+                cursor: 'pointer',
+                transition: 'border-color 0.14s ease, background 0.14s ease',
+              }}
+            >
+              <Upload size={18} color="var(--accent)" />
+              <div style={{ fontSize: 12.5 }}>
+                <strong style={{ color: 'var(--text-primary)' }}>
+                  여기에 .ttf / .otf / .woff2 폰트 파일을 끌어다 놓거나 클릭하세요
+                </strong>
+                <div style={{ fontSize: 11.5, color: 'var(--text-secondary)', marginTop: 2 }}>
+                  설치된 폰트는 <code>/Fonts</code> 폴더에 영구 저장되며 Google Drive 동기화에도 자동 포함됩니다.
+                </div>
+              </div>
+            </div>
+
+            {/* Live Preview Controls */}
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
+              <input
+                className="os-input"
+                style={{ flex: 1, minWidth: 220 }}
+                value={fontSampleText}
+                onChange={(e) => setFontSampleText(e.target.value)}
+                placeholder="미리보기 문구를 입력하세요..."
+              />
+              <label
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 8,
+                  fontSize: 12,
+                  color: 'var(--text-secondary)',
+                }}
+              >
+                <span>크기 {fontPreviewSize}px</span>
+                <input
+                  type="range"
+                  min={13}
+                  max={36}
+                  value={fontPreviewSize}
+                  onChange={(e) => setFontPreviewSize(Number(e.target.value))}
+                />
+              </label>
+            </div>
+
+            {/* Installed User Fonts List */}
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 10 }}>
+              <div style={{ fontSize: 12.5, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                설치된 사용자 서체 ({installedFonts.length})
+              </div>
+
+              {installedFonts.length === 0 ? (
+                <div
+                  style={{
+                    padding: '24px 16px',
+                    borderRadius: 10,
+                    background: 'var(--surface-panel)',
+                    border: '1px solid var(--border-subtle)',
+                    textAlign: 'center',
+                    fontSize: 12.5,
+                    color: 'var(--text-secondary)',
+                  }}
+                >
+                  아직 추가된 개인 서체가 없습니다. 위에서 <code>.ttf</code> 또는 <code>.otf</code> 파일을 추가해 보세요.
+                </div>
+              ) : (
+                installedFonts.map((font) => {
+                  const isUiActive = sys.systemFont === font.family;
+                  const isMonoActive = sys.monoFont === font.family;
+                  return (
+                    <div
+                      key={font.path}
+                      className="font-item-card"
+                      style={{
+                        padding: '12px 14px',
+                        borderRadius: 10,
+                        background: 'var(--surface-panel)',
+                        border: `1px solid ${isUiActive || isMonoActive ? 'var(--accent)' : 'var(--border-subtle)'}`,
+                        display: 'flex',
+                        flexDirection: 'column',
+                        gap: 8,
+                      }}
+                    >
+                      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 8, flexWrap: 'wrap' }}>
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                          <span style={{ fontSize: 13.5, fontWeight: 700, color: 'var(--text-primary)' }}>
+                            {font.family}
+                          </span>
+                          <span
+                            style={{
+                              fontSize: 10.5,
+                              fontWeight: 700,
+                              padding: '2px 6px',
+                              borderRadius: 5,
+                              background: 'var(--accent-soft)',
+                              color: 'var(--accent)',
+                            }}
+                          >
+                            {font.format}
+                          </span>
+                          <span style={{ fontSize: 11.5, color: 'var(--text-muted)' }}>
+                            {formatBytes(font.size)}
+                          </span>
+                        </div>
+
+                        <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                          <button
+                            type="button"
+                            className={`os-btn ${isUiActive ? 'os-btn-primary' : ''}`}
+                            style={{ height: 28, fontSize: 11.5 }}
+                            onClick={() => {
+                              sys.setSystemFont(isUiActive ? '' : font.family);
+                              sys.notify(
+                                isUiActive ? 'UI 서체 해제' : 'UI 서체 적용됨',
+                                isUiActive
+                                  ? '기본 시스템 서체로 복원되었습니다.'
+                                  : `'${font.family}' 서체가 전체 UI에 적용되었습니다.`,
+                                'success'
+                              );
+                            }}
+                          >
+                            {isUiActive && <Check size={12} />}
+                            <span>{isUiActive ? 'UI 적용 중' : 'UI 폰트 적용'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className={`os-btn ${isMonoActive ? 'os-btn-primary' : ''}`}
+                            style={{ height: 28, fontSize: 11.5 }}
+                            onClick={() => {
+                              sys.setMonoFont(isMonoActive ? '' : font.family);
+                              sys.notify(
+                                isMonoActive ? '코드 서체 해제' : '코드 서체 적용됨',
+                                isMonoActive
+                                  ? '기본 고정폭 서체로 복원되었습니다.'
+                                  : `'${font.family}' 서체가 코드·터미널에 적용되었습니다.`,
+                                'success'
+                              );
+                            }}
+                          >
+                            {isMonoActive && <Check size={12} />}
+                            <span>{isMonoActive ? '코드 적용 중' : '코드 폰트'}</span>
+                          </button>
+
+                          <button
+                            type="button"
+                            className="os-btn"
+                            style={{ height: 28, padding: '0 8px', color: '#ff453a' }}
+                            title="서체 삭제"
+                            aria-label={`${font.family} 삭제`}
+                            onClick={async () => {
+                              if (sys.systemFont === font.family) sys.setSystemFont('');
+                              if (sys.monoFont === font.family) sys.setMonoFont('');
+                              await vfs.deletePermanently(font.path);
+                              sys.notify('서체 삭제됨', `'${font.fileName}' 폰트를 제거했습니다.`, 'info');
+                            }}
+                          >
+                            <Trash2 size={13} />
+                          </button>
+                        </div>
+                      </div>
+
+                      <div
+                        style={{
+                          padding: '10px 12px',
+                          borderRadius: 7,
+                          background: 'var(--surface-input)',
+                          border: '1px solid var(--border-subtle)',
+                          fontFamily: `"${font.family}", var(--font-sans)`,
+                          fontSize: fontPreviewSize,
+                          lineHeight: 1.4,
+                          color: 'var(--text-primary)',
+                          overflowX: 'auto',
+                          whiteSpace: 'nowrap',
+                        }}
+                      >
+                        {fontSampleText || '다람쥐 헌 쳇바퀴에 타고파 · AetherOS 0123456789'}
+                      </div>
+                    </div>
+                  );
+                })
+              )}
             </div>
           </>
         )}
