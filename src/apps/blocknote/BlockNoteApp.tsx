@@ -13,6 +13,7 @@ import {
   X,
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { listInstalledFonts } from '../../os/fonts/fontManager';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
@@ -62,6 +63,9 @@ export default function BlockNoteApp({ win }: { win: WindowInstance }) {
   const [saveAsOpen, setSaveAsOpen] = useState(false);
   const [saveAsDir, setSaveAsDir] = useState<'/Documents' | '/Desktop'>('/Documents');
   const [saveAsName, setSaveAsName] = useState('새 페이지');
+  const [docFont, setDocFont] = useState('');
+
+  const installedFonts = useMemo(() => listInstalledFonts(nodes), [nodes]);
 
   const noteFiles = useMemo(
     () =>
@@ -238,6 +242,23 @@ export default function BlockNoteApp({ win }: { win: WindowInstance }) {
           <span>MD</span>
         </button>
 
+        {installedFonts.length > 0 && (
+          <select
+            className="os-input"
+            aria-label="문서 서체 선택"
+            style={{ height: 26, fontSize: 11.5, padding: '0 8px' }}
+            value={docFont}
+            onChange={(e) => setDocFont(e.target.value)}
+          >
+            <option value="">기본 서체</option>
+            {installedFonts.map((f) => (
+              <option key={f.path} value={f.family}>
+                {f.family}
+              </option>
+            ))}
+          </select>
+        )}
+
         <div
           style={{
             flex: 1,
@@ -381,7 +402,16 @@ export default function BlockNoteApp({ win }: { win: WindowInstance }) {
             background: theme === 'dark' ? '#1f1f1f' : '#ffffff',
           }}
         >
-          <div style={{ maxWidth: 820, margin: '0 auto' }}>
+          <div
+            style={
+              {
+                maxWidth: 820,
+                margin: '0 auto',
+                fontFamily: docFont ? `"${docFont}", var(--font-sans)` : 'var(--font-sans)',
+                '--bn-font-family': docFont ? `"${docFont}", var(--font-sans)` : 'var(--font-sans)',
+              } as React.CSSProperties
+            }
+          >
             <BlockNoteView editor={editor} theme={theme} />
           </div>
         </div>

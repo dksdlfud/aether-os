@@ -1,6 +1,8 @@
 import { ko } from '@betteroffice/pptx-i18n/ko';
 import { type PptxAsyncEditorApi, PptxEditor } from '@betteroffice/pptx-react';
-import { useCallback, useRef } from 'react';
+import { useCallback, useMemo, useRef } from 'react';
+import { buildBetterOfficeFonts } from '../../os/fonts/fontManager';
+import { useVfsStore } from '../../os/store/useVfsStore';
 import type { WindowInstance } from '../../os/types';
 import { isPptxNode } from '../../os/vfs/pathUtils';
 import { OfficeShell } from './OfficeShell';
@@ -23,6 +25,8 @@ function formatSaveState(state: string): string | null {
 
 export default function PowerPointApp({ win }: { win: WindowInstance }) {
   const apiRef = useRef<PptxAsyncEditorApi | null>(null);
+  const nodes = useVfsStore((s) => s.nodes);
+  const { fonts, fontFamilies } = useMemo(() => buildBetterOfficeFonts(nodes), [nodes]);
 
   const requestSave = useCallback(async () => {
     const api = apiRef.current;
@@ -47,6 +51,8 @@ export default function PowerPointApp({ win }: { win: WindowInstance }) {
           key={docKey}
           file={bytes}
           fileName={fileName}
+          fonts={fonts.length > 0 ? fonts : undefined}
+          fontFamilies={fontFamilies}
           downloadOnSave={false}
           autosave={Boolean(currentPath)}
           i18n={ko}

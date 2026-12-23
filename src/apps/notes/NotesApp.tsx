@@ -1,5 +1,6 @@
 import { CheckSquare, FileDown, Plus, Square, Trash2 } from 'lucide-react';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
+import { listInstalledFonts } from '../../os/fonts/fontManager';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import type { StickyNoteItem } from '../../os/types';
@@ -18,11 +19,14 @@ export function NotesApp() {
   const deleteNote = useSystemStore((s) => s.deleteNote);
   const notify = useSystemStore((s) => s.notify);
 
+  const nodes = useVfsStore((s) => s.nodes);
   const createFile = useVfsStore((s) => s.createFile);
 
   const [activeId, setActiveId] = useState<string>(notes[0]?.id ?? '');
   const [newTodoText, setNewTodoText] = useState('');
+  const [noteFont, setNoteFont] = useState('');
 
+  const installedFonts = useMemo(() => listInstalledFonts(nodes), [nodes]);
   const currentNote = notes.find((n) => n.id === activeId) ?? notes[0] ?? null;
 
   const handleExportToVfs = async () => {
@@ -55,6 +59,22 @@ export function NotesApp() {
 
         {currentNote && (
           <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+            {installedFonts.length > 0 && (
+              <select
+                className="os-input"
+                aria-label="노트 서체 선택"
+                style={{ height: 28, fontSize: 11.5, padding: '0 8px' }}
+                value={noteFont}
+                onChange={(e) => setNoteFont(e.target.value)}
+              >
+                <option value="">기본 서체</option>
+                {installedFonts.map((f) => (
+                  <option key={f.path} value={f.family}>
+                    {f.family}
+                  </option>
+                ))}
+              </select>
+            )}
             {(Object.keys(TONE_PALETTE) as StickyNoteItem['tone'][]).map((tone) => (
               <button
                 key={tone}
@@ -165,6 +185,7 @@ export function NotesApp() {
                 border: '1px solid var(--border-subtle)',
                 background: 'var(--surface-input)',
                 color: 'var(--text-primary)',
+                fontFamily: noteFont ? `"${noteFont}", var(--font-sans)` : 'var(--font-sans)',
                 fontSize: 13.5,
                 lineHeight: 1.6,
                 outline: 'none',

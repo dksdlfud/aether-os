@@ -39,6 +39,7 @@ function loadSavedTabs(): { tabs: EditorTab[]; activePath: string | null } {
 
 export function CodePadApp({ win }: { win: WindowInstance }) {
   const theme = useSystemStore((s) => s.theme);
+  const monoFont = useSystemStore((s) => s.monoFont);
   const notify = useSystemStore((s) => s.notify);
   const recordFileVersion = useSystemStore((s) => s.recordFileVersion);
   const fileVersionsMap = useSystemStore((s) => s.fileVersions);
@@ -54,6 +55,10 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
   const [showPreview, setShowPreview] = useState(true);
   const [showHistory, setShowHistory] = useState(false);
   const [jsOutput, setJsOutput] = useState<string[] | null>(null);
+
+  const monacoFontFamily = monoFont
+    ? `"${monoFont}", 'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace`
+    : "'SF Mono', 'JetBrains Mono', ui-monospace, Menlo, Consolas, monospace";
 
   useEffect(() => {
     setShowSidebar(win.width >= 720);
@@ -408,6 +413,7 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
                   value={activeTab.draft}
                   options={{
                     fontSize: 13.5,
+                    fontFamily: monacoFontFamily,
                     minimap: { enabled: true },
                     wordWrap: 'on',
                     automaticLayout: true,

@@ -205,3 +205,79 @@ export async function installFontFileToVfs(file: File): Promise<InstalledFontInf
     updatedAt: node.updatedAt,
   };
 }
+
+export const OFFICE_DEFAULT_FONT_FAMILIES: readonly string[] = [
+  'Noto Sans KR',
+  'Malgun Gothic',
+  'Arial',
+  'Calibri',
+  'Cambria',
+  'Times New Roman',
+  'Georgia',
+  'Verdana',
+  'Tahoma',
+  'Trebuchet MS',
+  'Courier New',
+  'Garamond',
+];
+
+export interface BetterOfficeFontDef {
+  family: string;
+  data: Uint8Array;
+}
+
+export function decodeBase64DataUrlToBytes(content: string): Uint8Array | null {
+  try {
+    const commaIdx = content.indexOf(',');
+    const b64 = commaIdx >= 0 ? content.slice(commaIdx + 1) : content;
+    const bin = atob(b64);
+    const bytes = new Uint8Array(bin.length);
+    for (let i = 0; i < bin.length; i++) {
+      bytes[i] = bin.charCodeAt(i);
+    }
+    return bytes;
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Builds BetterOffice-compatible `fonts` (raw TTF/OTF/WOFF2 bytes) and
+ * `fontFamilies` dropdown entries from all user fonts installed in VFS `/Fonts`.
+ */
+export function buildBetterOfficeFonts(nodes: Record<string, VfsNode>): {
+  fonts: BetterOfficeFontDef[];
+  fontFamilies: string[] | undefined;
+  fontKey: string;
+} {
+  const installed = listInstalledFonts(nodes);
+  if (installed.length === 0) {
+    return { fonts: [], fontFamilies: undefined, fontKey: 'default' };
+  }
+
+  const fonts: BetterOfficeFontDef[] = [];
+  const customFamilies: string[] = [];
+
+  for (const info of installed) {
+    const node = nodes[info.path];
+    if (!node?.content) continue;
+    const bytes = decodeBase64DataUrlToBytes(node.content);
+    if (!bytes || bytes.byteLength === 0) continue;
+    fonts.push({ family: info.family, data: bytes });
+    if (!customFamilies.includes(info.family)) {
+      customFamilies.push(info.family);
+    }
+  }
+
+  if (fonts.length === 0) {
+    return { fonts: [], fontFamilies: undefined, fontKey: 'default' };
+  }
+
+  const fontFamilies = [
+    ...customFamilies,
+    ...OFFICE_DEFAULT_FONT_FAMILIES.filter((f) => !customFamilies.includes(f)),
+  ];
+  const fontKey = installed.map((f) => `${f.family}:${f.updatedAt}`).join('|');
+
+  return { fonts, fontFamilies, fontKey };
+}
