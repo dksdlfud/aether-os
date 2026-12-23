@@ -85,6 +85,10 @@ export function guessMimeType(filename: string): string {
       return 'application/vnd.excalidraw+json';
     case 'bnote':
       return 'application/vnd.aether.blocknote+json';
+    case 'ipynb':
+      return 'application/x-ipynb+json';
+    case 'py':
+      return 'text/x-python';
     case 'swf':
       return 'application/x-shockwave-flash';
     case 'sqlite':
@@ -230,9 +234,15 @@ export function isSqliteNode(node: VfsNode): boolean {
   return ['sqlite', 'sqlite3', 'db'].includes(ext) || node.mimeType === 'application/x-sqlite3';
 }
 
+export function isNotebookNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  return getExtension(node.name) === 'ipynb' || node.mimeType === 'application/x-ipynb+json';
+}
+
 export function getAssociatedApp(node: VfsNode): AppId {
   if (node.type === 'folder') return 'files';
   if (isFontNode(node)) return 'settings';
+  if (isNotebookNode(node)) return 'python';
   if (isHwpNode(node)) return 'hwp';
   if (isDocxNode(node)) return 'word';
   if (isXlsxNode(node)) return 'excel';

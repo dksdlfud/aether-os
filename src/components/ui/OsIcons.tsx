@@ -32,6 +32,7 @@ import {
   isFontNode,
   isHwpNode,
   isImageNode,
+  isNotebookNode,
   isPptxNode,
   isSqliteNode,
   isSwfNode,
@@ -395,6 +396,7 @@ export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: num
     converter: 'linear-gradient(155deg, #fbbf24 0%, #d97706 60%, #78350f 100%)',
     ruffle: 'linear-gradient(155deg, #f59e0b 0%, #b45309 100%)',
     sqlite: 'linear-gradient(155deg, #38bdf8 0%, #0369a1 60%, #0c4a6e 100%)',
+    python: 'linear-gradient(155deg, #3776ab 0%, #2563eb 52%, #eab308 100%)',
     cyberchef: 'linear-gradient(155deg, #34d399 0%, #047857 60%, #064e3b 100%)',
   };
 
@@ -418,6 +420,12 @@ export function AppSquircleIcon({ appId, size = 44 }: { appId: AppId; size?: num
           </span>
         );
       }
+      case 'python':
+        return (
+          <span style={{ fontWeight: 800, fontSize: Math.round(size * 0.42), lineHeight: 1, letterSpacing: '-0.04em' }}>
+            Py
+          </span>
+        );
       case 'editor':
         return <Code2 size={iconSize} strokeWidth={2.2} />;
       case 'kanban':
@@ -529,6 +537,10 @@ export function VfsNodeGlyph({ node, size = 40 }: { node: VfsNode; size?: number
         <Type size={Math.round(size * 0.5)} color="#ffffff" />
       </span>
     );
+  }
+
+  if (isNotebookNode(node)) {
+    return <AppSquircleIcon appId="python" size={size} />;
   }
 
   if (isHwpNode(node)) {

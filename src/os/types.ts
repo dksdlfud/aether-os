@@ -35,6 +35,7 @@ export type AppId =
   | 'calendar'
   | 'notes'
   | 'calculator'
+  | 'python'
   | 'sqlite'
   | 'cyberchef'
   | 'settings';

@@ -2547,3 +2547,316 @@ body.os-window-dragging iframe {
   word-break: break-all;
   user-select: text;
 }
+
+
+/* ==========================================================================
+   Python Notebook (Pyodide WASM) — macOS Sonoma HIG
+   ========================================================================== */
+.py-nb-shell {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  background: var(--surface-window);
+  color: var(--text-primary);
+  overflow: hidden;
+}
+
+.py-kernel-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 11px;
+  font-weight: 600;
+  padding: 3px 9px;
+  border-radius: 999px;
+  background: var(--surface-panel);
+  color: var(--text-secondary);
+  border: 1px solid var(--border-subtle);
+}
+.py-kernel-badge.is-loading,
+.py-kernel-badge.is-running {
+  background: rgba(10, 132, 255, 0.16);
+  color: var(--accent);
+  border-color: rgba(10, 132, 255, 0.35);
+}
+.py-kernel-badge.is-ready {
+  background: rgba(48, 209, 88, 0.14);
+  color: #30d158;
+  border-color: rgba(48, 209, 88, 0.3);
+}
+.py-kernel-badge.is-error {
+  background: rgba(255, 69, 58, 0.15);
+  color: #ff453a;
+  border-color: rgba(255, 69, 58, 0.35);
+}
+
+.py-nb-body {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.py-nb-sidebar {
+  width: 224px;
+  flex-shrink: 0;
+  border-right: 1px solid var(--border-subtle);
+  background: var(--surface-sidebar);
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding: 10px 8px;
+}
+
+.py-side-section {
+  padding: 6px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+.py-side-section:last-child {
+  border-bottom: none;
+}
+
+.py-side-title {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  font-size: 11px;
+  font-weight: 700;
+  color: var(--text-muted);
+  margin-bottom: 6px;
+  padding: 0 4px;
+}
+
+.py-side-empty {
+  font-size: 11px;
+  color: var(--text-muted);
+  padding: 6px 4px;
+  line-height: 1.4;
+}
+
+.py-side-item {
+  width: 100%;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  text-align: left;
+  padding: 6px 8px;
+  border-radius: 6px;
+  cursor: pointer;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+}
+.py-side-item:hover {
+  background: var(--surface-panel-hover);
+}
+.py-side-item.is-active {
+  background: var(--accent-soft);
+  color: var(--accent);
+}
+.py-side-name {
+  font-size: 12px;
+  font-weight: 500;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+.py-side-meta {
+  font-size: 10px;
+  color: var(--text-muted);
+}
+
+.py-nb-canvas {
+  flex: 1;
+  min-width: 0;
+  overflow-y: auto;
+  padding: 16px 20px 40px;
+}
+
+.py-nb-column {
+  max-width: 860px;
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.py-cell-card {
+  border-radius: 10px;
+  border: 1px solid var(--border-subtle);
+  background: var(--surface-card);
+  overflow: hidden;
+  transition: border-color 0.14s ease;
+}
+.py-cell-card:focus-within {
+  border-color: var(--accent);
+}
+
+.py-cell-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 6px 10px;
+  background: var(--surface-toolbar);
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.py-cell-meta {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+
+.py-run-btn {
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  border: none;
+  background: var(--accent);
+  color: #ffffff;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+}
+.py-run-btn:hover {
+  background: var(--accent-hover);
+}
+.py-run-btn:disabled {
+  opacity: 0.6;
+  cursor: wait;
+}
+
+.py-exec-badge {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--text-secondary);
+}
+
+.py-duration-tag {
+  font-family: var(--font-mono);
+  font-size: 10.5px;
+  color: var(--text-muted);
+}
+
+.py-cell-actions {
+  display: flex;
+  align-items: center;
+  gap: 3px;
+}
+
+.py-icon-mini {
+  width: 22px;
+  height: 22px;
+  border-radius: 5px;
+  border: none;
+  background: transparent;
+  color: var(--text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  font-size: 13px;
+  font-weight: 600;
+}
+.py-icon-mini:hover:not(:disabled) {
+  background: var(--surface-panel-hover);
+  color: var(--text-primary);
+}
+.py-icon-mini.is-danger:hover:not(:disabled) {
+  color: #ff453a;
+}
+.py-icon-mini:disabled {
+  opacity: 0.35;
+  cursor: not-allowed;
+}
+
+.py-code-textarea {
+  width: 100%;
+  border: none;
+  background: var(--surface-input);
+  color: var(--text-primary);
+  font-family: var(--font-mono);
+  font-size: 13px;
+  line-height: 1.55;
+  padding: 10px 12px;
+  resize: vertical;
+  outline: none;
+  display: block;
+  user-select: text;
+}
+
+.py-md-preview {
+  padding: 10px 14px;
+  font-size: 13.5px;
+  line-height: 1.6;
+  color: var(--text-primary);
+  user-select: text;
+}
+.py-md-preview h1,
+.py-md-preview h2,
+.py-md-preview h3 {
+  margin: 0 0 6px;
+}
+.py-md-preview p {
+  margin: 0 0 6px;
+}
+.py-md-preview code {
+  font-family: var(--font-mono);
+  font-size: 12px;
+  padding: 1px 5px;
+  border-radius: 4px;
+  background: var(--surface-panel);
+}
+
+.py-output-box {
+  border-top: 1px solid var(--border-subtle);
+  background: var(--surface-window);
+  padding: 10px 12px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  user-select: text;
+}
+
+.py-out-stdout,
+.py-out-stderr,
+.py-out-result,
+.py-out-error {
+  margin: 0;
+  font-family: var(--font-mono);
+  font-size: 12.5px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+  word-break: break-word;
+}
+.py-out-stdout {
+  color: var(--text-primary);
+}
+.py-out-stderr {
+  color: #ff9f0a;
+}
+.py-out-result {
+  color: var(--accent);
+  font-weight: 600;
+}
+.py-out-error {
+  color: #ff453a;
+  background: rgba(255, 69, 58, 0.08);
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.py-out-figure {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+}
+.py-out-figure img {
+  max-width: 100%;
+  border-radius: 8px;
+  background: #ffffff;
+  border: 1px solid var(--border-subtle);
+}

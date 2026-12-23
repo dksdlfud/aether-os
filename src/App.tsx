@@ -42,6 +42,7 @@ const CalendarApp = lazy(() => import('./apps/calendar/CalendarApp'));
 const MediaConverterApp = lazy(() => import('./apps/ffmpeg/MediaConverterApp'));
 const RuffleApp = lazy(() => import('./apps/ruffle/RuffleApp'));
 const SqliteStudioApp = lazy(() => import('./apps/sqlite/SqliteStudioApp'));
+const PythonApp = lazy(() => import('./apps/python/PythonApp'));
 const CyberChefApp = lazy(() => import('./apps/cyberchef/CyberChefApp'));
 
 class AppWindowBoundary extends Component<
@@ -195,6 +196,12 @@ function renderWindowContent(win: WindowInstance) {
       return (
         <AppWindowBoundary label="SQLite Studio">
           <SqliteStudioApp win={win} />
+        </AppWindowBoundary>
+      );
+    case 'python':
+      return (
+        <AppWindowBoundary label="Python 노트북">
+          <PythonApp win={win} />
         </AppWindowBoundary>
       );
     case 'cyberchef':

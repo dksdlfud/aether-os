@@ -12,7 +12,7 @@ export const APP_CATEGORIES: AppCategory[] = [
   { id: 'office', label: '문서 & 오피스', description: '한글 · 워드 · 엑셀 · 파워포인트 · 코드 · PDF' },
   { id: 'productivity', label: '생산성 & 일정', description: 'BlockNote · 캘린더 · 칸반 · 노트 · 계산기' },
   { id: 'creative', label: '창작 & 미디어', description: 'Excalidraw · 포토 · 화이트보드 · 변환기 · 플래시' },
-  { id: 'system', label: '시스템 & 도구', description: '탐색기 · 터미널 · SQLite · CyberChef · 설정' },
+  { id: 'system', label: '시스템 & 도구', description: '탐색기 · 터미널 · Python · SQLite · CyberChef · 설정' },
 ];
 
 export interface AppDefinition {
@@ -299,6 +299,20 @@ export const APP_DEFINITIONS: Record<AppId, AppDefinition> = {
     accentFg: '#fde68a',
     singleton: true,
   },
+  python: {
+    id: 'python',
+    name: 'Python 노트북',
+    shortName: 'Python',
+    subtitle: 'Pyodide WASM Python 3.12 · NumPy · Matplotlib (.ipynb)',
+    category: 'system',
+    defaultWidth: 1060,
+    defaultHeight: 660,
+    minWidth: 620,
+    minHeight: 420,
+    accentBg: '#1d4ed8',
+    accentFg: '#fef08a',
+    singleton: true,
+  },
   sqlite: {
     id: 'sqlite',
     name: 'SQLite Studio',
@@ -363,6 +377,7 @@ export const ALL_APPS: AppId[] = [
   'ruffle',
   'files',
   'terminal',
+  'python',
   'sqlite',
   'cyberchef',
   'settings',
