@@ -43,6 +43,8 @@ const MediaConverterApp = lazy(() => import('./apps/ffmpeg/MediaConverterApp'));
 const RuffleApp = lazy(() => import('./apps/ruffle/RuffleApp'));
 const SqliteStudioApp = lazy(() => import('./apps/sqlite/SqliteStudioApp'));
 const PythonApp = lazy(() => import('./apps/python/PythonApp'));
+const ModelViewerApp = lazy(() => import('./apps/viewer3d/ModelViewerApp'));
+const QrStudioApp = lazy(() => import('./apps/qrstudio/QrStudioApp'));
 const CyberChefApp = lazy(() => import('./apps/cyberchef/CyberChefApp'));
 
 class AppWindowBoundary extends Component<
@@ -202,6 +204,18 @@ function renderWindowContent(win: WindowInstance) {
       return (
         <AppWindowBoundary label="Python 노트북">
           <PythonApp win={win} />
+        </AppWindowBoundary>
+      );
+    case 'viewer3d':
+      return (
+        <AppWindowBoundary label="3D 모델 뷰어">
+          <ModelViewerApp win={win} />
+        </AppWindowBoundary>
+      );
+    case 'qrstudio':
+      return (
+        <AppWindowBoundary label="QR 스튜디오">
+          <QrStudioApp />
         </AppWindowBoundary>
       );
     case 'cyberchef':

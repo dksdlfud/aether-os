@@ -436,6 +436,7 @@ export const useVfsStore = create<VfsState>((set, get) => ({
         mime.startsWith('audio/') ||
         mime.startsWith('video/') ||
         mime.startsWith('font/') ||
+        mime.startsWith('model/') ||
         mime === 'application/pdf' ||
         mime === 'application/zip' ||
         mime === 'application/x-hwp' ||
@@ -456,6 +457,8 @@ export const useVfsStore = create<VfsState>((set, get) => ({
         lowerName.endsWith('.sqlite') ||
         lowerName.endsWith('.sqlite3') ||
         lowerName.endsWith('.db') ||
+        lowerName.endsWith('.glb') ||
+        lowerName.endsWith('.stl') ||
         lowerName.endsWith('.ttf') ||
         lowerName.endsWith('.otf') ||
         lowerName.endsWith('.woff') ||

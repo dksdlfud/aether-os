@@ -11,8 +11,8 @@ export interface AppCategory {
 export const APP_CATEGORIES: AppCategory[] = [
   { id: 'office', label: '문서 & 오피스', description: '한글 · 워드 · 엑셀 · 파워포인트 · 코드 · PDF' },
   { id: 'productivity', label: '생산성 & 일정', description: 'BlockNote · 캘린더 · 칸반 · 노트 · 계산기' },
-  { id: 'creative', label: '창작 & 미디어', description: 'Excalidraw · 포토 · 화이트보드 · 변환기 · 플래시' },
-  { id: 'system', label: '시스템 & 도구', description: '탐색기 · 터미널 · Python · SQLite · CyberChef · 설정' },
+  { id: 'creative', label: '창작 & 미디어', description: 'Excalidraw · 포토 · 3D 뷰어 · 화이트보드 · 변환기 · 플래시' },
+  { id: 'system', label: '시스템 & 도구', description: '탐색기 · 터미널 · Python · SQLite · CyberChef · QR · 설정' },
 ];
 
 export interface AppDefinition {
@@ -299,6 +299,20 @@ export const APP_DEFINITIONS: Record<AppId, AppDefinition> = {
     accentFg: '#fde68a',
     singleton: true,
   },
+  viewer3d: {
+    id: 'viewer3d',
+    name: '3D 모델 뷰어',
+    shortName: '3D 뷰어',
+    subtitle: 'Three.js GLB · GLTF · STL · OBJ 3D 뷰어',
+    category: 'creative',
+    defaultWidth: 1020,
+    defaultHeight: 640,
+    minWidth: 580,
+    minHeight: 420,
+    accentBg: '#312e81',
+    accentFg: '#a5f3fc',
+    singleton: true,
+  },
   python: {
     id: 'python',
     name: 'Python 노트북',
@@ -341,6 +355,20 @@ export const APP_DEFINITIONS: Record<AppId, AppDefinition> = {
     accentFg: '#86efac',
     singleton: true,
   },
+  qrstudio: {
+    id: 'qrstudio',
+    name: 'QR 스튜디오',
+    shortName: 'QR 스튜디오',
+    subtitle: 'URL·Wi-Fi·연락처 QR 생성(PNG/SVG) & 이미지 해독',
+    category: 'system',
+    defaultWidth: 880,
+    defaultHeight: 590,
+    minWidth: 560,
+    minHeight: 440,
+    accentBg: '#0f172a',
+    accentFg: '#34d399',
+    singleton: true,
+  },
   settings: {
     id: 'settings',
     name: '시스템 설정',
@@ -371,6 +399,7 @@ export const ALL_APPS: AppId[] = [
   'calculator',
   'excalidraw',
   'photostudio',
+  'viewer3d',
   'whiteboard',
   'media',
   'converter',
@@ -380,6 +409,7 @@ export const ALL_APPS: AppId[] = [
   'python',
   'sqlite',
   'cyberchef',
+  'qrstudio',
   'settings',
 ];
 

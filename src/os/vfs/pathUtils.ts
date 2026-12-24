@@ -89,6 +89,14 @@ export function guessMimeType(filename: string): string {
       return 'application/x-ipynb+json';
     case 'py':
       return 'text/x-python';
+    case 'glb':
+      return 'model/gltf-binary';
+    case 'gltf':
+      return 'model/gltf+json';
+    case 'stl':
+      return 'model/stl';
+    case 'obj':
+      return 'model/obj';
     case 'swf':
       return 'application/x-shockwave-flash';
     case 'sqlite':
@@ -239,10 +247,16 @@ export function isNotebookNode(node: VfsNode): boolean {
   return getExtension(node.name) === 'ipynb' || node.mimeType === 'application/x-ipynb+json';
 }
 
+export function is3dModelNode(node: VfsNode): boolean {
+  if (node.type !== 'file' || isEncryptedNode(node)) return false;
+  return ['glb', 'gltf', 'stl', 'obj'].includes(getExtension(node.name)) || node.mimeType.startsWith('model/');
+}
+
 export function getAssociatedApp(node: VfsNode): AppId {
   if (node.type === 'folder') return 'files';
   if (isFontNode(node)) return 'settings';
   if (isNotebookNode(node)) return 'python';
+  if (is3dModelNode(node)) return 'viewer3d';
   if (isHwpNode(node)) return 'hwp';
   if (isDocxNode(node)) return 'word';
   if (isXlsxNode(node)) return 'excel';
