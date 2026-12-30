@@ -14,6 +14,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import type { WindowInstance } from '../../os/types';
+import { sanitizeMarkdownHtml } from '../../os/utils/sanitizeHtml';
 import { formatBytes, getExtension, isEncryptedNode } from '../../os/vfs/pathUtils';
 
 interface EditorTab {
@@ -94,15 +95,10 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
     setActivePath(node.path);
   };
 
-  // Initial or payload-triggered open
+  // Payload-triggered open
   useEffect(() => {
     if (win.payload?.filePath) {
       openFileIntoTab(win.payload.filePath);
-    } else if (tabs.length === 0) {
-      const defaultPath = '/Desktop/시작 가이드.md';
-      if (getNode(defaultPath)) {
-        openFileIntoTab(defaultPath);
-      }
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [win.payload?.filePath]);
@@ -216,7 +212,7 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
 
   const renderedMarkdownHtml = useMemo(() => {
     if (!activeTab || !['md', 'markdown'].includes(activeExt)) return '';
-    return String(marked.parse(activeTab.draft));
+    return sanitizeMarkdownHtml(String(marked.parse(activeTab.draft)));
   }, [activeTab, activeExt]);
 
   const supportsPreview = ['md', 'markdown', 'html', 'htm'].includes(activeExt);
@@ -548,8 +544,8 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
               style={{
                 height: 130,
                 borderTop: '1px solid var(--border-subtle)',
-                background: 'rgba(8, 13, 21, 0.92)',
-                color: '#e2e8f0',
+                background: 'var(--surface-input)',
+                color: 'var(--text-primary)',
                 fontFamily: 'var(--font-mono)',
                 fontSize: 12,
                 padding: '8px 12px',
@@ -562,7 +558,7 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
                   justifyContent: 'space-between',
                   alignItems: 'center',
                   marginBottom: 4,
-                  color: '#38bdf8',
+                  color: 'var(--accent)',
                   fontWeight: 600,
                 }}
               >
@@ -573,7 +569,7 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
                   style={{
                     border: 'none',
                     background: 'transparent',
-                    color: '#94a3b8',
+                    color: 'var(--text-secondary)',
                     cursor: 'pointer',
                   }}
                 >

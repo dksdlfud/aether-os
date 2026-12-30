@@ -36,7 +36,7 @@ export function WhiteboardApp({ win }: { win: WindowInstance }) {
   const [color, setColor] = useState(theme === 'dark' ? '#f8fafc' : '#0f172a');
   const [strokeWidth, setStrokeWidth] = useState(3);
   const [bgDark, setBgDark] = useState(theme === 'dark');
-  const [, setHistoryCount] = useState(0);
+  const [historyCount, setHistoryCount] = useState(0);
 
   const historyRef = useRef<ImageData[]>([]);
   const drawingRef = useRef<{
@@ -242,7 +242,7 @@ export function WhiteboardApp({ win }: { win: WindowInstance }) {
             type="button"
             className="os-btn"
             onClick={handleUndo}
-            disabled={historyRef.current.length === 0}
+            disabled={historyCount === 0}
             title="실행 취소"
           >
             <Undo2 size={13.5} />

@@ -436,7 +436,7 @@ export function DataViewerApp({ win }: { win: WindowInstance }) {
               <iframe
                 title={currentNode.name}
                 src={pdfBlobUrl}
-                style={{ width: '100%', height: '100%', border: 'none', background: '#1e293b' }}
+                style={{ width: '100%', height: '100%', border: 'none', background: 'var(--surface-panel)' }}
               />
             ) : (
               <div style={{ padding: 24, fontSize: 13 }}>PDF 문서를 준비하는 중...</div>

@@ -220,7 +220,11 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const autoRotateRef = useRef(autoRotate);
-  autoRotateRef.current = autoRotate;
+  const loadedFilePathRef = useRef<string | null | undefined>(undefined);
+
+  useEffect(() => {
+    autoRotateRef.current = autoRotate;
+  }, [autoRotate]);
 
   const vfsModels = useMemo(
     () =>
@@ -428,8 +432,10 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
     lightsRef.current = { ambient, key, fill, rim };
 
     // Load initial model (VFS payload or procedural Torus Knot)
-    if (win.payload?.filePath) {
-      loadFromVfsPath(win.payload.filePath);
+    const initialPath = win.payload?.filePath ?? null;
+    loadedFilePathRef.current = initialPath;
+    if (initialPath) {
+      loadFromVfsPath(initialPath);
     } else {
       loadStarter('torusKnot');
     }
@@ -463,6 +469,14 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // React to new 3D files opened from Finder/Desktop while the viewer is already mounted
+  useEffect(() => {
+    const incoming = win.payload?.filePath ?? null;
+    if (!incoming || incoming === loadedFilePathRef.current) return;
+    loadedFilePathRef.current = incoming;
+    loadFromVfsPath(incoming);
+  }, [loadFromVfsPath, win.payload?.filePath]);
 
   // Sync lighting preset
   useEffect(() => {

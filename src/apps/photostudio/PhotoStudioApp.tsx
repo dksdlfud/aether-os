@@ -249,7 +249,7 @@ export default function PhotoStudioApp() {
           key={reloadNonce}
           src={MINIPAINT_URL}
           title="miniPaint Photo Studio"
-          style={{ width: '100%', height: '100%', border: 'none', background: '#1e1e1e' }}
+          style={{ width: '100%', height: '100%', border: 'none', background: 'var(--surface-window)' }}
           allow="clipboard-read; clipboard-write"
         />
       </div>

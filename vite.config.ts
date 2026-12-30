@@ -29,9 +29,40 @@ export default defineConfig(({ command }) => ({
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        globPatterns: ['**/*.{js,css,html,svg,png,webmanifest}'],
+        // Precache only core desktop shell assets; lazy app chunks cache on demand
+        globPatterns: [
+          'index.html',
+          'favicon.svg',
+          'manifest.webmanifest',
+          'assets/index-*.{js,css}',
+        ],
         globIgnores: ['**/*.wasm', '**/*.zst'],
-        maximumFileSizeToCacheInBytes: 10 * 1024 * 1024,
+        maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,
+        runtimeCaching: [
+          {
+            urlPattern: ({ request }) =>
+              request.destination === 'script' || request.destination === 'style',
+            handler: 'StaleWhileRevalidate',
+            options: {
+              cacheName: 'aether-app-chunks-v1',
+              expiration: {
+                maxEntries: 120,
+                maxAgeSeconds: 60 * 60 * 24 * 30,
+              },
+            },
+          },
+          {
+            urlPattern: ({ url }) => url.pathname.includes('/wallpapers/'),
+            handler: 'CacheFirst',
+            options: {
+              cacheName: 'aether-wallpapers-v1',
+              expiration: {
+                maxEntries: 16,
+                maxAgeSeconds: 60 * 60 * 24 * 60,
+              },
+            },
+          },
+        ],
       },
       manifest: {
         name: 'AetherOS — Personal Web Desktop',

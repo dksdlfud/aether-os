@@ -24,6 +24,7 @@ import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
 import type { WindowInstance } from '../../os/types';
+import { sanitizeMarkdownHtml } from '../../os/utils/sanitizeHtml';
 import {
   formatBytes,
   getBaseName,
@@ -745,7 +746,7 @@ export default function PythonApp({ win }: { win: WindowInstance }) {
               >
                 <input
                   className="os-input"
-                  style={{ flex: 1, height: 26, fontSize: 11.5 }}
+                  style={{ flex: 1, minWidth: 0, height: 26, fontSize: 11.5 }}
                   placeholder="패키지명 (예: sympy)"
                   value={pkgDraft}
                   onChange={(e) => setPkgDraft(e.target.value)}
@@ -753,7 +754,13 @@ export default function PythonApp({ win }: { win: WindowInstance }) {
                 <button
                   type="submit"
                   className="os-btn"
-                  style={{ height: 26, fontSize: 11.5, padding: '0 8px' }}
+                  style={{
+                    height: 26,
+                    fontSize: 11.5,
+                    padding: '0 9px',
+                    whiteSpace: 'nowrap',
+                    flexShrink: 0,
+                  }}
                   disabled={!pkgDraft.trim() || Boolean(installingPkg)}
                 >
                   설치
@@ -893,7 +900,9 @@ export default function PythonApp({ win }: { win: WindowInstance }) {
                         )
                       }
                       dangerouslySetInnerHTML={{
-                        __html: String(marked.parse(cell.source || '*빈 마크다운 셀*')),
+                        __html: sanitizeMarkdownHtml(
+                          String(marked.parse(cell.source || '*빈 마크다운 셀*'))
+                        ),
                       }}
                     />
                   )

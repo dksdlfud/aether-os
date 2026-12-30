@@ -165,7 +165,7 @@ export function HangulApp({ win }: { win: WindowInstance }) {
       let list: string[] = [];
       if (typeof raw === 'string' && raw.trim()) {
         list = raw
-          .split(/\u0002|\u0000|,|\n/)
+          .split(new RegExp(`[${String.fromCharCode(2)}${String.fromCharCode(0)},\\n]`))
           .map((s) => s.trim())
           .filter(Boolean);
       } else if (Array.isArray(raw)) {

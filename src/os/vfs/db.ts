@@ -312,6 +312,7 @@ export async function extractZipToEntries(
         mime.startsWith('audio/') ||
         mime.startsWith('video/') ||
         mime.startsWith('font/') ||
+        mime.startsWith('model/') ||
         mime === 'application/pdf' ||
         mime === 'application/x-hwp' ||
         mime === 'application/hwp+zip' ||

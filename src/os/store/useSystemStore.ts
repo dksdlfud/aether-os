@@ -147,7 +147,7 @@ const DEFAULT_KANBAN: KanbanCard[] = [
     id: 'kb-3',
     column: 'review',
     title: '월간 지출 CSV 데이터 정리',
-    description: '데이터 뷰어 앱에서 예산-및-지출내역.csv 표 편집 및 합계 점검',
+    description: '데이터 뷰어 앱에서 CSV 표 편집 및 합계 점검',
     priority: 'low',
     tag: '데이터',
     createdAt: Date.now() - 1800_000,

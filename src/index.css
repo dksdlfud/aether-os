@@ -19,6 +19,19 @@
   --ease-m3: cubic-bezier(0.22, 1, 0.36, 1);
   --ease-m3-decel: cubic-bezier(0.16, 1, 0.3, 1);
   --ease-mac-spring: cubic-bezier(0.22, 1, 0.36, 1);
+
+  /* Unified OS Z-Index Layering Scale */
+  --z-snap-preview: 8500;
+  --z-dock: 9100;
+  --z-genie: 9200;
+  --z-menubar: 9300;
+  --z-launchpad: 9450;
+  --z-popover: 9500;
+  --z-toast: 9550;
+  --z-spotlight: 9600;
+  --z-menubar-dropdown: 9700;
+  --z-context-menu: 9800;
+  --z-lockscreen: 9999;
 }
 
 /* macOS Sonoma — Dark Appearance (Apple HIG System Colors) */
@@ -720,12 +733,12 @@ select {
   background: var(--accent-soft);
 }
 
-/* Toast Stack (Bottom-Right Windows 11 / M3 Style) */
+/* Toast Stack (Compact Bottom-Right above Dock so top window toolbars stay unobstructed) */
 .toast-stack {
   position: fixed;
-  bottom: calc(var(--taskbar-h) + 14px);
-  right: 16px;
-  z-index: 9500;
+  bottom: calc(var(--taskbar-h) + 12px);
+  right: 14px;
+  z-index: var(--z-toast);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -733,13 +746,13 @@ select {
 }
 .toast-card {
   pointer-events: auto;
-  width: 310px;
-  padding: 12px 14px;
-  border-radius: var(--radius-md);
+  width: 280px;
+  padding: 10px 12px;
+  border-radius: 12px;
   display: flex;
   align-items: flex-start;
   justify-content: space-between;
-  gap: 10px;
+  gap: 8px;
   animation: popIn 0.18s var(--ease-m3-decel);
 }
 
@@ -1901,13 +1914,6 @@ body.os-window-dragging iframe {
   overflow: hidden;
 }
 
-/* macOS Top-Right Notification Banners */
-.toast-stack {
-  top: calc(var(--topbar-h) + 12px) !important;
-  bottom: auto !important;
-  right: 14px !important;
-}
-
 @keyframes macPopIn {
   from {
     opacity: 0;
@@ -2859,4 +2865,30 @@ body.os-window-dragging iframe {
   border-radius: 8px;
   background: #ffffff;
   border: 1px solid var(--border-subtle);
+}
+
+
+/* ==========================================================================
+   Responsive Tablet & Narrow Desktop Refinements
+   ========================================================================== */
+@media (max-width: 1080px) {
+  .mac-dock {
+    max-width: calc(100vw - 18px);
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+  .mac-dock::-webkit-scrollbar {
+    display: none;
+  }
+
+  .py-nb-sidebar,
+  .app-sidebar {
+    width: 184px;
+    min-width: 164px;
+  }
+
+  .sonoma-widgets-cluster {
+    transform: scale(0.9);
+    transform-origin: top left;
+  }
 }
