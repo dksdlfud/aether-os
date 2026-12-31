@@ -265,7 +265,7 @@ export function DesktopWidgets() {
   const notify = useSystemStore((s) => s.notify);
   const soundEnabled = useSystemStore((s) => s.soundEnabled);
   const openApp = useWindowStore((s) => s.openApp);
-  const nodes = useVfsStore((s) => s.nodes);
+  const picturesVersion = useVfsStore((s) => s.picturesVersion);
 
   const [now, setNow] = useState(() => new Date());
   useEffect(() => {
@@ -274,6 +274,8 @@ export function DesktopWidgets() {
   }, []);
 
   const photoUrl = useMemo(() => {
+    void picturesVersion;
+    const nodes = useVfsStore.getState().nodes;
     const userImg = Object.values(nodes).find(
       (n) =>
         n.type === 'file' &&
@@ -284,7 +286,7 @@ export function DesktopWidgets() {
         n.content
     );
     return userImg?.content || `${import.meta.env.BASE_URL}wallpapers/sonoma-arch.jpg`;
-  }, [nodes]);
+  }, [picturesVersion]);
 
   // Pomodoro state
   const [pomoMode, setPomoMode] = useState<'focus' | 'break'>('focus');

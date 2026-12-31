@@ -1,7 +1,7 @@
 import { ko } from '@betteroffice/xlsx-i18n/ko';
 import { type XlsxAsyncEditorApi, XlsxEditor } from '@betteroffice/xlsx-react';
 import { useCallback, useMemo, useRef } from 'react';
-import { buildBetterOfficeFonts } from '../../os/fonts/fontManager';
+import { getCachedBetterOfficeFonts } from '../../os/fonts/fontManager';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import type { WindowInstance } from '../../os/types';
 import { isXlsxNode } from '../../os/vfs/pathUtils';
@@ -25,8 +25,11 @@ function formatSaveState(state: string): string | null {
 
 export default function ExcelApp({ win }: { win: WindowInstance }) {
   const apiRef = useRef<XlsxAsyncEditorApi | null>(null);
-  const nodes = useVfsStore((s) => s.nodes);
-  const { fonts, fontFamilies } = useMemo(() => buildBetterOfficeFonts(nodes), [nodes]);
+  const fontsVersion = useVfsStore((s) => s.fontsVersion);
+  const { fonts, fontFamilies } = useMemo(
+    () => getCachedBetterOfficeFonts(fontsVersion, useVfsStore.getState().nodes),
+    [fontsVersion]
+  );
 
   const requestSave = useCallback(async () => {
     const api = apiRef.current;

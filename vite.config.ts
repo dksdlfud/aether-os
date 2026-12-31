@@ -24,17 +24,44 @@ export default defineConfig(({ command }) => ({
   worker: {
     format: 'es',
   },
+  build: {
+    rolldownOptions: {
+      output: {
+        codeSplitting: {
+          groups: [
+            {
+              name: 'react-vendor',
+              test: /[\\/]node_modules[\\/](react|react-dom|scheduler)[\\/]/,
+              priority: 30,
+            },
+            {
+              name: 'state-vendor',
+              test: /[\\/]node_modules[\\/](zustand|idb|jszip)[\\/]/,
+              priority: 20,
+            },
+            {
+              name: 'icons-vendor',
+              test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
+              priority: 15,
+            },
+          ],
+        },
+      },
+    },
+  },
   plugins: [
     react(),
     VitePWA({
       registerType: 'autoUpdate',
       workbox: {
-        // Precache only core desktop shell assets; lazy app chunks cache on demand
+        // Precache only core desktop shell & stable vendor chunks; lazy app chunks cache on demand
         globPatterns: [
           'index.html',
           'favicon.svg',
           'manifest.webmanifest',
           'assets/index-*.{js,css}',
+          'assets/rolldown-runtime-*.js',
+          'assets/*-vendor-*.js',
         ],
         globIgnores: ['**/*.wasm', '**/*.zst'],
         maximumFileSizeToCacheInBytes: 5 * 1024 * 1024,

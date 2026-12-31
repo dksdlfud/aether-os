@@ -27,10 +27,8 @@ export function MacDock() {
   const handleDockClick = useWindowStore((s) => s.handleDockClick);
   const openApp = useWindowStore((s) => s.openApp);
 
-  const nodes = useVfsStore((s) => s.nodes);
-  const listChildren = useVfsStore((s) => s.listChildren);
+  const trashCount = useVfsStore((s) => s.trashCount);
   const emptyTrash = useVfsStore((s) => s.emptyTrash);
-  void nodes;
 
   const baseSize = dockSize === 'compact' ? 40 : dockSize === 'large' ? 54 : BASE_ICON_SIZE;
   const baseSizeRef = useRef(baseSize);
@@ -50,8 +48,6 @@ export function MacDock() {
     }
     return list;
   }, [windows]);
-
-  const trashItems = listChildren('/Trash');
 
   // Ensure every rendered Dock item has a Spring1D pair and subscribe to the shared motion scheduler
   useEffect(() => {
@@ -238,7 +234,7 @@ export function MacDock() {
                 id: 'empty-trash',
                 label: '휴지통 비우기',
                 danger: true,
-                disabled: trashItems.length === 0,
+                disabled: trashCount === 0,
                 onClick: () => void emptyTrash(),
               },
             ]);
@@ -246,9 +242,9 @@ export function MacDock() {
           aria-label="휴지통"
         >
           <span className="mac-dock-tooltip">
-            휴지통 {trashItems.length > 0 ? `(${trashItems.length})` : ''}
+            휴지통 {trashCount > 0 ? `(${trashCount})` : ''}
           </span>
-          <TrashDockIcon isEmpty={trashItems.length === 0} size={baseSize} />
+          <TrashDockIcon isEmpty={trashCount === 0} size={baseSize} />
         </button>
       </nav>
     </div>

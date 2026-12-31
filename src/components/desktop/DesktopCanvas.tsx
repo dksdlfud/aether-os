@@ -1,5 +1,5 @@
 import { UploadCloud } from 'lucide-react';
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useMemo, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
@@ -84,7 +84,7 @@ function findNearestFreeCell(
 }
 
 export function DesktopCanvas() {
-  const nodes = useVfsStore((s) => s.nodes);
+  const desktopVersion = useVfsStore((s) => s.desktopVersion);
   const listChildren = useVfsStore((s) => s.listChildren);
   const createFolder = useVfsStore((s) => s.createFolder);
   const createFile = useVfsStore((s) => s.createFile);
@@ -127,8 +127,10 @@ export function DesktopCanvas() {
   const canvasRef = useRef<HTMLElement | null>(null);
   const iconRefs = useRef<Record<string, HTMLDivElement | null>>({});
 
-  void nodes;
-  const desktopItems = listChildren('/Desktop');
+  const desktopItems = useMemo(() => {
+    void desktopVersion;
+    return listChildren('/Desktop');
+  }, [desktopVersion, listChildren]);
 
   useEffect(() => {
     const syncSize = () => {

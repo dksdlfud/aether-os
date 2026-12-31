@@ -241,15 +241,17 @@ export function decodeBase64DataUrlToBytes(content: string): Uint8Array | null {
   }
 }
 
+export interface BetterOfficeFontBundle {
+  fonts: BetterOfficeFontDef[];
+  fontFamilies: string[] | undefined;
+  fontKey: string;
+}
+
 /**
  * Builds BetterOffice-compatible `fonts` (raw TTF/OTF/WOFF2 bytes) and
  * `fontFamilies` dropdown entries from all user fonts installed in VFS `/Fonts`.
  */
-export function buildBetterOfficeFonts(nodes: Record<string, VfsNode>): {
-  fonts: BetterOfficeFontDef[];
-  fontFamilies: string[] | undefined;
-  fontKey: string;
-} {
+export function buildBetterOfficeFonts(nodes: Record<string, VfsNode>): BetterOfficeFontBundle {
   const installed = listInstalledFonts(nodes);
   if (installed.length === 0) {
     return { fonts: [], fontFamilies: undefined, fontKey: 'default' };
@@ -280,4 +282,23 @@ export function buildBetterOfficeFonts(nodes: Record<string, VfsNode>): {
   const fontKey = installed.map((f) => `${f.family}:${f.updatedAt}`).join('|');
 
   return { fonts, fontFamilies, fontKey };
+}
+
+let cachedOfficeFontsVersion = -1;
+let cachedOfficeFontsBundle: BetterOfficeFontBundle | null = null;
+
+/**
+ * Shared memoized cache for BetterOffice font buffers keyed by `fontsVersion`.
+ * Avoids re-decoding Base64 TTF/OTF payloads across Word, Excel, and PowerPoint.
+ */
+export function getCachedBetterOfficeFonts(
+  fontsVersion: number,
+  nodes: Record<string, VfsNode>
+): BetterOfficeFontBundle {
+  if (cachedOfficeFontsBundle && cachedOfficeFontsVersion === fontsVersion) {
+    return cachedOfficeFontsBundle;
+  }
+  cachedOfficeFontsBundle = buildBetterOfficeFonts(nodes);
+  cachedOfficeFontsVersion = fontsVersion;
+  return cachedOfficeFontsBundle;
 }

@@ -33,6 +33,10 @@ interface VfsState {
   nodes: Record<string, VfsNode>;
   isReady: boolean;
   clipboard: ClipboardState | null;
+  fontsVersion: number;
+  picturesVersion: number;
+  desktopVersion: number;
+  trashCount: number;
 
   initVfs: () => Promise<void>;
   listChildren: (dirPath: string) => VfsNode[];
@@ -85,10 +89,81 @@ const PROTECTED_PATHS = new Set([
   '/Trash',
 ]);
 
-export const useVfsStore = create<VfsState>((set, get) => ({
+function computeDirSignatures(nodes: Record<string, VfsNode>) {
+  const fonts: string[] = [];
+  const pictures: string[] = [];
+  const desktop: string[] = [];
+  let trashCount = 0;
+
+  for (const n of Object.values(nodes)) {
+    if (n.parentPath === '/Trash') {
+      trashCount++;
+    } else if (n.parentPath === '/Fonts') {
+      fonts.push(`${n.path}:${n.updatedAt}`);
+    } else if (n.path.startsWith('/Pictures/')) {
+      pictures.push(`${n.path}:${n.updatedAt}`);
+    } else if (n.parentPath === '/Desktop') {
+      const pos = n.desktopPos ? `${n.desktopPos.x},${n.desktopPos.y}` : '';
+      desktop.push(`${n.path}:${n.updatedAt}:${pos}`);
+    }
+  }
+  fonts.sort();
+  pictures.sort();
+  desktop.sort();
+  return {
+    fontsSig: fonts.join('|'),
+    picturesSig: pictures.join('|'),
+    desktopSig: desktop.join('|'),
+    trashCount,
+  };
+}
+
+export const useVfsStore = create<VfsState>((rawSet, get) => {
+  let prevFontsSig = '';
+  let prevPicturesSig = '';
+  let prevDesktopSig = '';
+
+  const set: typeof rawSet = (partial, replace) => {
+    const computeWithDerived = (state: VfsState): Partial<VfsState> => {
+      const resolved = typeof partial === 'function' ? partial(state) : partial;
+      if (!resolved || !('nodes' in resolved) || !resolved.nodes) {
+        return resolved as Partial<VfsState>;
+      }
+      const sigs = computeDirSignatures(resolved.nodes);
+      const next: Partial<VfsState> = {
+        ...resolved,
+        trashCount: sigs.trashCount,
+      };
+      if (sigs.fontsSig !== prevFontsSig) {
+        prevFontsSig = sigs.fontsSig;
+        next.fontsVersion = state.fontsVersion + 1;
+      }
+      if (sigs.picturesSig !== prevPicturesSig) {
+        prevPicturesSig = sigs.picturesSig;
+        next.picturesVersion = state.picturesVersion + 1;
+      }
+      if (sigs.desktopSig !== prevDesktopSig) {
+        prevDesktopSig = sigs.desktopSig;
+        next.desktopVersion = state.desktopVersion + 1;
+      }
+      return next;
+    };
+
+    if (replace) {
+      rawSet((state) => computeWithDerived(state) as VfsState, true);
+    } else {
+      rawSet((state) => computeWithDerived(state));
+    }
+  };
+
+  return {
   nodes: {},
   isReady: false,
   clipboard: null,
+  fontsVersion: 0,
+  picturesVersion: 0,
+  desktopVersion: 0,
+  trashCount: 0,
 
   initVfs: async () => {
     if (get().isReady) return;
@@ -767,7 +842,8 @@ export const useVfsStore = create<VfsState>((set, get) => ({
 
   getTotalUsedBytes: () =>
     Object.values(get().nodes).reduce((acc, n) => acc + (n.size || 0), 0),
-}));
+  };
+});
 
 function readFileAsDataUrl(file: File): Promise<string> {
   return new Promise((resolve, reject) => {

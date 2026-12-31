@@ -220,11 +220,29 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
   const [loadError, setLoadError] = useState<string | null>(null);
 
   const autoRotateRef = useRef(autoRotate);
+  const isMinimizedRef = useRef(win.isMinimized);
+  const rafIdRef = useRef(0);
+  const requestRenderRef = useRef<(() => void) | null>(null);
   const loadedFilePathRef = useRef<string | null | undefined>(undefined);
 
   useEffect(() => {
     autoRotateRef.current = autoRotate;
+    if (autoRotate) {
+      requestRenderRef.current?.();
+    }
   }, [autoRotate]);
+
+  useEffect(() => {
+    isMinimizedRef.current = win.isMinimized;
+    if (win.isMinimized) {
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+    } else {
+      requestRenderRef.current?.();
+    }
+  }, [win.isMinimized]);
 
   const vfsModels = useMemo(
     () =>
@@ -297,6 +315,7 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
       group.add(obj);
       setStats(computeModelStats(obj, label));
       setLoadError(null);
+      requestRenderRef.current?.();
     },
     [fitCameraToObject, wireframe]
   );
@@ -431,6 +450,46 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
     gridRef.current = grid;
     lightsRef.current = { ambient, key, fill, rim };
 
+    const renderFrame = () => {
+      rafIdRef.current = 0;
+      if (document.visibilityState === 'hidden' || isMinimizedRef.current) {
+        return;
+      }
+      const shouldRotate = autoRotateRef.current && modelGroup.children.length > 0;
+      if (shouldRotate) {
+        modelGroup.rotation.y += 0.006;
+      }
+      const controlsMoved = controls.update();
+      renderer.render(scene, camera);
+
+      if ((shouldRotate || controlsMoved) && !rafIdRef.current) {
+        rafIdRef.current = requestAnimationFrame(renderFrame);
+      }
+    };
+
+    const requestRender = () => {
+      if (document.visibilityState === 'hidden' || isMinimizedRef.current) {
+        return;
+      }
+      if (!rafIdRef.current) {
+        rafIdRef.current = requestAnimationFrame(renderFrame);
+      }
+    };
+    requestRenderRef.current = requestRender;
+
+    controls.addEventListener('change', requestRender);
+    const onVisibilityChange = () => {
+      if (document.visibilityState === 'hidden') {
+        if (rafIdRef.current) {
+          cancelAnimationFrame(rafIdRef.current);
+          rafIdRef.current = 0;
+        }
+      } else {
+        requestRender();
+      }
+    };
+    document.addEventListener('visibilitychange', onVisibilityChange);
+
     // Load initial model (VFS payload or procedural Torus Knot)
     const initialPath = win.payload?.filePath ?? null;
     loadedFilePathRef.current = initialPath;
@@ -447,22 +506,20 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
       camera.aspect = w / h;
       camera.updateProjectionMatrix();
       renderer.setSize(w, h);
+      requestRender();
     });
     resizeObserver.observe(container);
 
-    let rafId = 0;
-    const animate = () => {
-      rafId = requestAnimationFrame(animate);
-      if (autoRotateRef.current && modelGroup.children.length > 0) {
-        modelGroup.rotation.y += 0.006;
-      }
-      controls.update();
-      renderer.render(scene, camera);
-    };
-    animate();
+    requestRender();
 
     return () => {
-      cancelAnimationFrame(rafId);
+      if (rafIdRef.current) {
+        cancelAnimationFrame(rafIdRef.current);
+        rafIdRef.current = 0;
+      }
+      requestRenderRef.current = null;
+      controls.removeEventListener('change', requestRender);
+      document.removeEventListener('visibilitychange', onVisibilityChange);
       resizeObserver.disconnect();
       controls.dispose();
       renderer.dispose();
@@ -490,6 +547,7 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
     lights.key.intensity = p.keyIntensity;
     lights.fill.color.setHex(p.fillColor);
     lights.rim.color.setHex(p.rimColor);
+    requestRenderRef.current?.();
   }, [lighting]);
 
   // Sync wireframe
@@ -506,12 +564,14 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
         });
       }
     });
+    requestRenderRef.current?.();
   }, [wireframe]);
 
   // Sync grid visibility
   useEffect(() => {
     if (gridRef.current) {
       gridRef.current.visible = showGrid;
+      requestRenderRef.current?.();
     }
   }, [showGrid]);
 
@@ -524,7 +584,10 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
 
   const handleSnapshot = async () => {
     const renderer = rendererRef.current;
-    if (!renderer) return;
+    const scene = sceneRef.current;
+    const camera = cameraRef.current;
+    if (!renderer || !scene || !camera) return;
+    renderer.render(scene, camera);
     const dataUrl = renderer.domElement.toDataURL('image/png');
     const path = getUniquePath('/Pictures', `3d-snapshot-${Date.now().toString().slice(-5)}.png`);
     await writeFile(path, dataUrl, 'image/png');
@@ -538,6 +601,7 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
       controlsRef.current.target.set(0, 1, 0);
       controlsRef.current.update();
     }
+    requestRenderRef.current?.();
   };
 
   return (

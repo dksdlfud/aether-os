@@ -19,14 +19,17 @@ export function NotesApp() {
   const deleteNote = useSystemStore((s) => s.deleteNote);
   const notify = useSystemStore((s) => s.notify);
 
-  const nodes = useVfsStore((s) => s.nodes);
+  const fontsVersion = useVfsStore((s) => s.fontsVersion);
   const createFile = useVfsStore((s) => s.createFile);
 
   const [activeId, setActiveId] = useState<string>(notes[0]?.id ?? '');
   const [newTodoText, setNewTodoText] = useState('');
   const [noteFont, setNoteFont] = useState('');
 
-  const installedFonts = useMemo(() => listInstalledFonts(nodes), [nodes]);
+  const installedFonts = useMemo(() => {
+    void fontsVersion;
+    return listInstalledFonts(useVfsStore.getState().nodes);
+  }, [fontsVersion]);
   const currentNote = notes.find((n) => n.id === activeId) ?? notes[0] ?? null;
 
   const handleExportToVfs = async () => {

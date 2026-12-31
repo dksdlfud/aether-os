@@ -291,7 +291,7 @@ export function App() {
   const monoFont = useSystemStore((s) => s.monoFont);
 
   const isReady = useVfsStore((s) => s.isReady);
-  const nodes = useVfsStore((s) => s.nodes);
+  const fontsVersion = useVfsStore((s) => s.fontsVersion);
   const initVfs = useVfsStore((s) => s.initVfs);
 
   const windows = useWindowStore((s) => s.windows);
@@ -315,11 +315,11 @@ export function App() {
     void initVfs();
   }, [initVfs]);
 
-  // Register custom user fonts from VFS /Fonts into document.fonts whenever VFS changes
+  // Register custom user fonts from VFS /Fonts into document.fonts only when /Fonts changes
   useEffect(() => {
     if (!isReady) return;
-    void syncVfsFontsToDocument(nodes);
-  }, [isReady, nodes]);
+    void syncVfsFontsToDocument(useVfsStore.getState().nodes);
+  }, [isReady, fontsVersion]);
 
   // Apply chosen custom UI & monospace fonts live across the entire OS
   useEffect(() => {

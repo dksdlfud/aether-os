@@ -2,7 +2,7 @@ import { ko } from '@betteroffice/docx-i18n/ko';
 import { DocxEditor, type DocxEditorRef } from '@betteroffice/docx-react';
 import '@betteroffice/docx-react/styles.css';
 import { useCallback, useMemo, useRef } from 'react';
-import { buildBetterOfficeFonts } from '../../os/fonts/fontManager';
+import { getCachedBetterOfficeFonts } from '../../os/fonts/fontManager';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import type { WindowInstance } from '../../os/types';
 import { isDocxNode } from '../../os/vfs/pathUtils';
@@ -26,8 +26,11 @@ function formatSaveState(state: string): string | null {
 
 export default function WordApp({ win }: { win: WindowInstance }) {
   const editorRef = useRef<DocxEditorRef | null>(null);
-  const nodes = useVfsStore((s) => s.nodes);
-  const { fonts, fontFamilies } = useMemo(() => buildBetterOfficeFonts(nodes), [nodes]);
+  const fontsVersion = useVfsStore((s) => s.fontsVersion);
+  const { fonts, fontFamilies } = useMemo(
+    () => getCachedBetterOfficeFonts(fontsVersion, useVfsStore.getState().nodes),
+    [fontsVersion]
+  );
 
   const requestSave = useCallback(async () => {
     const api = editorRef.current;
