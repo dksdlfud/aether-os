@@ -2,6 +2,8 @@ import { create } from 'zustand';
 import { persist } from 'zustand/middleware';
 import type {
   AccentName,
+  ClipboardEntryKind,
+  ClipboardHistoryEntry,
   ContextMenuState,
   CryptoPromptState,
   DesktopWidgetsConfig,
@@ -14,6 +16,19 @@ import type {
   StickyNoteItem,
   ThemeMode,
 } from '../types';
+
+function classifyClipboardText(text: string): ClipboardEntryKind {
+  const t = text.trim();
+  if (/^https?:\/\/\S+$/i.test(t) || /^mailto:\S+$/i.test(t)) return 'link';
+  if (/^-?\d+(?:\.\d+)?(?:e[+-]?\d+)?(?:\s*[°%a-zA-Z/]+)?$/i.test(t)) return 'math';
+  if (
+    /[{};=>]/.test(t) &&
+    (t.includes('\n') || /\b(const|let|var|function|import|export|def|class|SELECT|return)\b/.test(t))
+  ) {
+    return 'code';
+  }
+  return 'text';
+}
 
 interface SystemState {
   theme: ThemeMode;
@@ -37,6 +52,8 @@ interface SystemState {
   startMenuOpen: boolean;
   windowSwitcherOpen: boolean;
   cheatSheetOpen: boolean;
+  clipboardOpen: boolean;
+  screenCaptureOpen: boolean;
   contextMenu: ContextMenuState | null;
   cryptoPrompt: CryptoPromptState | null;
   quickLookPath: string | null;
@@ -47,6 +64,7 @@ interface SystemState {
   kanbanCards: KanbanCard[];
   widgets: DesktopWidgetsConfig;
   fileVersions: Record<string, FileVersionEntry[]>;
+  clipboardHistory: ClipboardHistoryEntry[];
 
   setTheme: (theme: ThemeMode) => void;
   toggleTheme: () => void;
@@ -71,6 +89,8 @@ interface SystemState {
   setStartMenuOpen: (open: boolean) => void;
   setWindowSwitcherOpen: (open: boolean) => void;
   setCheatSheetOpen: (open: boolean) => void;
+  setClipboardOpen: (open: boolean) => void;
+  setScreenCaptureOpen: (open: boolean) => void;
   closeAllPopovers: () => void;
 
   openContextMenu: (x: number, y: number, items: ContextMenuState['items']) => void;
@@ -99,6 +119,11 @@ interface SystemState {
 
   recordFileVersion: (path: string, content: string) => void;
   getFileVersions: (path: string) => FileVersionEntry[];
+
+  recordClipboardText: (text: string, source?: string) => void;
+  togglePinClipboard: (id: string) => void;
+  deleteClipboardEntry: (id: string) => void;
+  clearUnpinnedClipboard: () => void;
 }
 
 const DEFAULT_NOTES: StickyNoteItem[] = [
@@ -200,6 +225,8 @@ export const useSystemStore = create<SystemState>()(
       startMenuOpen: false,
       windowSwitcherOpen: false,
       cheatSheetOpen: false,
+      clipboardOpen: false,
+      screenCaptureOpen: false,
       contextMenu: null,
       cryptoPrompt: null,
       quickLookPath: null,
@@ -219,6 +246,7 @@ export const useSystemStore = create<SystemState>()(
       kanbanCards: DEFAULT_KANBAN,
       widgets: DEFAULT_WIDGETS,
       fileVersions: {},
+      clipboardHistory: [],
 
       setTheme: (theme) => set({ theme }),
       toggleTheme: () => set((s) => ({ theme: s.theme === 'dark' ? 'light' : 'dark' })),
@@ -315,6 +343,22 @@ export const useSystemStore = create<SystemState>()(
           controlCenterOpen: false,
           contextMenu: null,
         }),
+      setClipboardOpen: (open) =>
+        set({
+          clipboardOpen: open,
+          spotlightOpen: false,
+          startMenuOpen: false,
+          controlCenterOpen: false,
+          contextMenu: null,
+        }),
+      setScreenCaptureOpen: (open) =>
+        set({
+          screenCaptureOpen: open,
+          spotlightOpen: false,
+          startMenuOpen: false,
+          controlCenterOpen: false,
+          contextMenu: null,
+        }),
       closeAllPopovers: () =>
         set({
           spotlightOpen: false,
@@ -323,6 +367,7 @@ export const useSystemStore = create<SystemState>()(
           notificationCenterOpen: false,
           startMenuOpen: false,
           windowSwitcherOpen: false,
+          clipboardOpen: false,
           contextMenu: null,
         }),
 
@@ -432,6 +477,56 @@ export const useSystemStore = create<SystemState>()(
           };
         }),
       getFileVersions: (path) => get().fileVersions[path] ?? [],
+
+      recordClipboardText: (rawText, source) => {
+        const text = rawText.replace(/\r\n/g, '\n');
+        if (!text.trim()) return;
+        const clipped = text.length > 20_000 ? text.slice(0, 20_000) : text;
+        set((s) => {
+          const existing = s.clipboardHistory.find((e) => e.text === clipped);
+          const now = Date.now();
+          let next: ClipboardHistoryEntry[];
+          if (existing) {
+            const refreshed: ClipboardHistoryEntry = {
+              ...existing,
+              copiedAt: now,
+              source: source ?? existing.source,
+            };
+            next = [refreshed, ...s.clipboardHistory.filter((e) => e.id !== existing.id)];
+          } else {
+            const entry: ClipboardHistoryEntry = {
+              id: `clip-${now}-${Math.random().toString(36).slice(2, 6)}`,
+              text: clipped,
+              kind: classifyClipboardText(clipped),
+              copiedAt: now,
+              pinned: false,
+              source,
+            };
+            next = [entry, ...s.clipboardHistory];
+          }
+          // Keep all pinned entries plus newest unpinned up to 50 total
+          const pinned = next.filter((e) => e.pinned);
+          const unpinned = next.filter((e) => !e.pinned).slice(0, Math.max(0, 50 - pinned.length));
+          return { clipboardHistory: [...pinned, ...unpinned].sort((a, b) => b.copiedAt - a.copiedAt) };
+        });
+      },
+
+      togglePinClipboard: (id) =>
+        set((s) => ({
+          clipboardHistory: s.clipboardHistory.map((e) =>
+            e.id === id ? { ...e, pinned: !e.pinned } : e
+          ),
+        })),
+
+      deleteClipboardEntry: (id) =>
+        set((s) => ({
+          clipboardHistory: s.clipboardHistory.filter((e) => e.id !== id),
+        })),
+
+      clearUnpinnedClipboard: () =>
+        set((s) => ({
+          clipboardHistory: s.clipboardHistory.filter((e) => e.pinned),
+        })),
     }),
     {
       name: 'aether-os-system-settings-v1',
@@ -452,6 +547,7 @@ export const useSystemStore = create<SystemState>()(
         kanbanCards: state.kanbanCards,
         widgets: state.widgets,
         fileVersions: state.fileVersions,
+        clipboardHistory: state.clipboardHistory,
       }),
       merge: (persistedState, currentState) => {
         const p = (persistedState as Partial<SystemState>) || {};
@@ -461,6 +557,7 @@ export const useSystemStore = create<SystemState>()(
           widgets: { ...DEFAULT_WIDGETS, ...(p.widgets || {}) },
           kanbanCards: p.kanbanCards ?? DEFAULT_KANBAN,
           fileVersions: p.fileVersions ?? {},
+          clipboardHistory: Array.isArray(p.clipboardHistory) ? p.clipboardHistory : [],
         };
       },
     }

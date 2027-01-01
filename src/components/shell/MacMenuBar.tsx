@@ -1,7 +1,9 @@
 import {
   Bell,
   BookmarkPlus,
+  Camera,
   Check,
+  ClipboardList,
   Cloud,
   CloudAlert,
   CloudCheck,
@@ -78,6 +80,8 @@ export function MacMenuBar() {
   const setShellMode = useSystemStore((s) => s.setShellMode);
   const setCheatSheetOpen = useSystemStore((s) => s.setCheatSheetOpen);
   const setSpotlightOpen = useSystemStore((s) => s.setSpotlightOpen);
+  const setClipboardOpen = useSystemStore((s) => s.setClipboardOpen);
+  const setScreenCaptureOpen = useSystemStore((s) => s.setScreenCaptureOpen);
   const setStartMenuOpen = useSystemStore((s) => s.setStartMenuOpen);
   const controlCenterOpen = useSystemStore((s) => s.controlCenterOpen);
   const setControlCenterOpen = useSystemStore((s) => s.setControlCenterOpen);
@@ -203,7 +207,22 @@ export function MacMenuBar() {
             ]
           : openMenu === 'edit'
             ? [
-                { label: 'Spotlight 수식/검색', shortcut: '⌘K', action: () => setSpotlightOpen(true) },
+                {
+                  label: '클립보드 히스토리 매니저',
+                  shortcut: '⇧⌘V',
+                  action: () => setClipboardOpen(true),
+                },
+                {
+                  label: '화면 캡처 & 어노테이션',
+                  shortcut: '⇧⌘4',
+                  action: () => setScreenCaptureOpen(true),
+                },
+                {
+                  label: 'Spotlight 수식/검색',
+                  shortcut: '⌘K',
+                  divider: true,
+                  action: () => setSpotlightOpen(true),
+                },
                 { label: '노트 & 체크리스트 열기', action: () => openApp('notes') },
                 { label: 'BlockNote 위키 열기', action: () => openApp('blocknote') },
               ]
@@ -365,7 +384,7 @@ export function MacMenuBar() {
           ))}
         </div>
 
-        {/* Right: Spaces, Mission Control, Drive, Battery, Wi-Fi, Spotlight, Control Center, Date/Time */}
+        {/* Right: Spaces, Mission Control, Capture, Clipboard, Drive, Battery, Wi-Fi, Spotlight, Control Center, Date/Time */}
         <div className="mac-menubar-right">
           {/* Spaces & Layout Presets Pill */}
           <button
@@ -396,6 +415,34 @@ export function MacMenuBar() {
             }}
           >
             <Layers size={13.5} strokeWidth={2.2} />
+          </button>
+
+          {/* Screen Capture Quick Trigger */}
+          <button
+            type="button"
+            id="btn-menubar-capture"
+            className="mac-mb-icon-btn"
+            title="화면 캡처 & 어노테이션 (Ctrl/⌘ + Shift + 4)"
+            onClick={() => {
+              setSpacesPopoverOpen(false);
+              setScreenCaptureOpen(true);
+            }}
+          >
+            <Camera size={13.5} strokeWidth={2.1} />
+          </button>
+
+          {/* Clipboard History Quick Trigger */}
+          <button
+            type="button"
+            id="btn-menubar-clipboard"
+            className="mac-mb-icon-btn"
+            title="클립보드 히스토리 (Ctrl/⌘ + Shift + V)"
+            onClick={() => {
+              setSpacesPopoverOpen(false);
+              setClipboardOpen(true);
+            }}
+          >
+            <ClipboardList size={13.5} strokeWidth={2.1} />
           </button>
 
           <button

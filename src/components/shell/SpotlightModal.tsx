@@ -1,6 +1,8 @@
 import {
   ArrowRightLeft,
   Calculator,
+  Camera,
+  ClipboardList,
   CornerDownLeft,
   Eye,
   Search,
@@ -14,6 +16,7 @@ import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
 import type { AppId, VfsNode } from '../../os/types';
+import { FILE_TAG_MAP } from '../../os/vfs/fileTags';
 import { formatBytes, isEncryptedNode, isImageNode } from '../../os/vfs/pathUtils';
 import { AppSquircleIcon, VfsNodeGlyph } from '../ui/OsIcons';
 import {
@@ -287,6 +290,42 @@ export function SpotlightModal() {
         }
       });
 
+      // 4c. Clipboard History & Screen Capture Utilities
+      if (
+        '클립보드'.includes(q) ||
+        'clipboard'.includes(q) ||
+        '복사 기록'.includes(q) ||
+        '히스토리'.includes(q)
+      ) {
+        items.push({
+          id: 'util-clipboard',
+          group: '시스템 설정 및 폰트',
+          title: '클립보드 히스토리 매니저 (Ctrl/⌘ + Shift + V)',
+          subtitle: '최근 복사한 텍스트·코드·수식 검색, 고정(Pin) 및 1클릭 재복사',
+          kind: 'settings',
+          icon: <ClipboardList size={18} color="#0a84ff" />,
+          action: () => useSystemStore.getState().setClipboardOpen(true),
+        });
+      }
+      if (
+        '캡처'.includes(q) ||
+        '스크린샷'.includes(q) ||
+        '화면 캡처'.includes(q) ||
+        'screenshot'.includes(q) ||
+        'capture'.includes(q) ||
+        '어노테이션'.includes(q)
+      ) {
+        items.push({
+          id: 'util-capture',
+          group: '시스템 설정 및 폰트',
+          title: '화면 캡처 & 어노테이션 (Ctrl/⌘ + Shift + 4)',
+          subtitle: '화면·창 캡처 후 화살표·형광펜·모자이크 편집 및 /Pictures 자동 저장',
+          kind: 'settings',
+          icon: <Camera size={18} color="#ff453a" />,
+          action: () => useSystemStore.getState().setScreenCaptureOpen(true),
+        });
+      }
+
       const nodes = useVfsStore.getState().nodes;
       const installedFonts = listInstalledFonts(nodes);
       for (const font of installedFonts) {
@@ -309,7 +348,7 @@ export function SpotlightModal() {
         }
       }
 
-      // 5. VFS Filename + Full-Text Content Search
+      // 5. VFS Filename, Tag/Star & Full-Text Content Search
       const allNodes = Object.values(nodes).filter(
         (n) => n.path !== '/' && !n.path.startsWith('/Trash/')
       );
@@ -317,8 +356,14 @@ export function SpotlightModal() {
       const contentMatches: { node: VfsNode; snippet: string }[] = [];
 
       for (const node of allNodes) {
+        const tagLabels = (node.tags ?? []).map((tid) => FILE_TAG_MAP[tid].label);
+        const tagHit =
+          tagLabels.some((lbl) => lbl.toLowerCase().includes(q)) ||
+          (Boolean(node.starred) && ('즐겨찾기'.includes(q) || 'star'.includes(q)));
         const nameHit =
-          node.name.toLowerCase().includes(q) || node.path.toLowerCase().includes(q);
+          node.name.toLowerCase().includes(q) ||
+          node.path.toLowerCase().includes(q) ||
+          tagHit;
         let snippet: string | null = null;
         if (
           node.type === 'file' &&
@@ -339,11 +384,18 @@ export function SpotlightModal() {
 
       const combinedFiles = [...nameMatches, ...contentMatches].slice(0, 14);
       for (const { node, snippet } of combinedFiles) {
+        const tagPrefix =
+          (node.starred ? '★ ' : '') +
+          (node.tags?.length
+            ? `[${node.tags.map((tid) => FILE_TAG_MAP[tid].label).join(', ')}] `
+            : '');
         items.push({
           id: `file-${node.path}`,
           group: '문서 및 파일',
           title: node.name,
-          subtitle: snippet ? `${node.path} · "${snippet}"` : node.path,
+          subtitle: snippet
+            ? `${tagPrefix}${node.path} · "${snippet}"`
+            : `${tagPrefix}${node.path}`,
           kind: 'file',
           node,
           contentSnippet: snippet,

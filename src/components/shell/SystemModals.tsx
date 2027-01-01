@@ -111,6 +111,27 @@ export function SystemModals() {
         }
       }
 
+      // Ctrl/Cmd + Shift + V -> Clipboard History Manager
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && !e.altKey && e.key.toLowerCase() === 'v') {
+        e.preventDefault();
+        useSystemStore
+          .getState()
+          .setClipboardOpen(!useSystemStore.getState().clipboardOpen);
+        return;
+      }
+
+      // Ctrl/Cmd + Shift + 4 -> Screen Capture & Annotation Studio
+      if (
+        (e.ctrlKey || e.metaKey) &&
+        e.shiftKey &&
+        !e.altKey &&
+        (e.key === '4' || e.code === 'Digit4')
+      ) {
+        e.preventDefault();
+        useSystemStore.getState().setScreenCaptureOpen(true);
+        return;
+      }
+
       // F1 or Ctrl+/ -> Shortcut Cheat Sheet
       if (e.key === 'F1' || ((e.ctrlKey || e.metaKey) && e.key === '/' && !isEditingText)) {
         e.preventDefault();
@@ -390,6 +411,8 @@ export function SystemModals() {
                   ['Ctrl + ← / →', '가상 데스크톱 (Spaces) 좌우 전환'],
                   ['Ctrl + 1 ~ 4', '특정 데스크톱 Space로 바로 이동'],
                   ['Ctrl / ⌘ + K', 'Spotlight 앱·파일·수식·단위 변환 검색'],
+                  ['Ctrl / ⌘ + Shift + V', '클립보드 히스토리 매니저 (검색·고정·재복사)'],
+                  ['Ctrl / ⌘ + Shift + 4', '화면 캡처 & 어노테이션 스튜디오'],
                   ['Alt + ` (백틱)', '열린 창 빠른 전환기 (Window Switcher)'],
                   ['Alt + W / Alt + M', '현재 활성 창 닫기 / 최소화'],
                   ['F1 또는 Ctrl + /', '단축키 가이드 열기 / 닫기'],

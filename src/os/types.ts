@@ -1,4 +1,5 @@
 export type VfsNodeType = 'file' | 'folder';
+export type FileTagId = 'important' | 'work' | 'personal' | 'idea';
 
 export interface VfsNode {
   path: string;
@@ -13,6 +14,19 @@ export interface VfsNode {
   trashedFrom?: string;
   trashedName?: string;
   desktopPos?: { x: number; y: number };
+  tags?: FileTagId[];
+  starred?: boolean;
+}
+
+export type ClipboardEntryKind = 'text' | 'code' | 'link' | 'math';
+
+export interface ClipboardHistoryEntry {
+  id: string;
+  text: string;
+  kind: ClipboardEntryKind;
+  copiedAt: number;
+  pinned?: boolean;
+  source?: string;
 }
 
 export type AppId =

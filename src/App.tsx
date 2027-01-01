@@ -2,6 +2,7 @@ import { AlertCircle, Loader2 } from 'lucide-react';
 import { Component, type ErrorInfo, lazy, type ReactNode, Suspense, useEffect, useRef, useState } from 'react';
 import { DesktopCanvas } from './components/desktop/DesktopCanvas';
 import { DesktopWidgets } from './components/desktop/DesktopWidgets';
+import { ClipboardHistoryModal } from './components/shell/ClipboardHistoryModal';
 import { LaunchpadOverlay } from './components/shell/LaunchpadOverlay';
 import { LockScreen } from './components/shell/LockScreen';
 import { MacDock } from './components/shell/MacDock';
@@ -25,6 +26,11 @@ import type { WindowInstance } from './os/types';
 const QuickLookModal = lazy(() =>
   import('./components/shell/QuickLookModal').then((m) => ({ default: m.QuickLookModal }))
 );
+const ScreenCaptureModal = lazy(() =>
+  import('./components/shell/ScreenCaptureModal').then((m) => ({ default: m.ScreenCaptureModal }))
+);
+
+let clipboardWriteWrapped = false;
 
 // Lazy-load all built-in apps so initial desktop boot stays fast and lightweight
 const FilesApp = lazy(() => import('./apps/files/FilesApp').then((m) => ({ default: m.FilesApp })));
@@ -296,6 +302,7 @@ export function App() {
   const systemFont = useSystemStore((s) => s.systemFont);
   const monoFont = useSystemStore((s) => s.monoFont);
   const quickLookPath = useSystemStore((s) => s.quickLookPath);
+  const screenCaptureOpen = useSystemStore((s) => s.screenCaptureOpen);
 
   const isReady = useVfsStore((s) => s.isReady);
   const fontsVersion = useVfsStore((s) => s.fontsVersion);
@@ -316,6 +323,55 @@ export function App() {
     const onResize = () => setViewportW(window.innerWidth);
     window.addEventListener('resize', onResize);
     return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  // Automatically record text copied anywhere inside AetherOS into Clipboard History
+  useEffect(() => {
+    const onCopy = () => {
+      const activeEl = document.activeElement as
+        | HTMLInputElement
+        | HTMLTextAreaElement
+        | null;
+      if (activeEl && activeEl.tagName === 'INPUT' && activeEl.type === 'password') {
+        return;
+      }
+      let text = '';
+      if (
+        activeEl &&
+        (activeEl.tagName === 'INPUT' || activeEl.tagName === 'TEXTAREA') &&
+        typeof activeEl.selectionStart === 'number' &&
+        typeof activeEl.selectionEnd === 'number' &&
+        activeEl.selectionEnd > activeEl.selectionStart
+      ) {
+        text = activeEl.value.slice(activeEl.selectionStart, activeEl.selectionEnd);
+      } else {
+        text = window.getSelection()?.toString() ?? '';
+      }
+      if (text.trim()) {
+        useSystemStore.getState().recordClipboardText(text, '복사됨');
+      }
+    };
+
+    document.addEventListener('copy', onCopy);
+
+    if (!clipboardWriteWrapped && navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+      clipboardWriteWrapped = true;
+      const originalWriteText = navigator.clipboard.writeText.bind(navigator.clipboard);
+      try {
+        navigator.clipboard.writeText = async (data: string) => {
+          if (typeof data === 'string' && data.trim()) {
+            useSystemStore.getState().recordClipboardText(data, '앱 복사');
+          }
+          return originalWriteText(data);
+        };
+      } catch {
+        // Ignore if browser makes navigator.clipboard.writeText non-writable
+      }
+    }
+
+    return () => {
+      document.removeEventListener('copy', onCopy);
+    };
   }, []);
 
   useEffect(() => {
@@ -385,9 +441,15 @@ export function App() {
       )}
 
       <SpotlightModal />
+      <ClipboardHistoryModal />
       {quickLookPath && (
         <Suspense fallback={null}>
           <QuickLookModal />
+        </Suspense>
+      )}
+      {screenCaptureOpen && (
+        <Suspense fallback={null}>
+          <ScreenCaptureModal />
         </Suspense>
       )}
       <SystemModals />

@@ -71,6 +71,8 @@ interface VfsState {
 
   updateDesktopPos: (path: string, pos: { x: number; y: number } | undefined) => Promise<void>;
   resetDesktopPositions: () => Promise<void>;
+  toggleNodeTag: (path: string, tag: import('../types').FileTagId) => Promise<void>;
+  toggleNodeStarred: (path: string) => Promise<void>;
   encryptNodeWithPassword: (path: string, passphrase: string) => Promise<VfsNode | null>;
   decryptNodeWithPassword: (path: string, passphrase: string) => Promise<VfsNode | null>;
 
@@ -726,6 +728,34 @@ export const useVfsStore = create<VfsState>((rawSet, get) => {
     useSystemStore
       .getState()
       .notify('아이콘 자동 정렬', '바탕화면 아이콘이 격자에 맞춰 깔끔하게 정렬되었습니다.', 'info');
+  },
+
+  toggleNodeTag: async (path, tag) => {
+    const norm = normalizePath(path);
+    const node = get().getNode(norm);
+    if (!node) return;
+    const prevTags = node.tags ?? [];
+    const nextTags = prevTags.includes(tag)
+      ? prevTags.filter((t) => t !== tag)
+      : [...prevTags, tag];
+    const updated: VfsNode = {
+      ...node,
+      tags: nextTags.length > 0 ? nextTags : undefined,
+    };
+    await persistNodeToDb(updated);
+    set((s) => ({ nodes: { ...s.nodes, [updated.path]: updated } }));
+  },
+
+  toggleNodeStarred: async (path) => {
+    const norm = normalizePath(path);
+    const node = get().getNode(norm);
+    if (!node) return;
+    const updated: VfsNode = {
+      ...node,
+      starred: !node.starred,
+    };
+    await persistNodeToDb(updated);
+    set((s) => ({ nodes: { ...s.nodes, [updated.path]: updated } }));
   },
 
   encryptNodeWithPassword: async (path, passphrase) => {

@@ -4,6 +4,7 @@ import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
 import type { VfsNode } from '../../os/types';
+import { FILE_TAG_MAP, FILE_TAGS } from '../../os/vfs/fileTags';
 import {
   getExtension,
   isDataOrPdfNode,
@@ -98,6 +99,8 @@ export function DesktopCanvas() {
   const importExternalFiles = useVfsStore((s) => s.importExternalFiles);
   const updateDesktopPos = useVfsStore((s) => s.updateDesktopPos);
   const resetDesktopPositions = useVfsStore((s) => s.resetDesktopPositions);
+  const toggleNodeTag = useVfsStore((s) => s.toggleNodeTag);
+  const toggleNodeStarred = useVfsStore((s) => s.toggleNodeStarred);
 
   const openApp = useWindowStore((s) => s.openApp);
   const activeWindowId = useWindowStore((s) => s.activeWindowId);
@@ -552,9 +555,24 @@ export function DesktopCanvas() {
           ]
         : []),
       {
+        id: 'toggle-star',
+        label: item.starred ? '★ 즐겨찾기 해제' : '☆ 즐겨찾기에 추가',
+        dividerBefore: true,
+        onClick: () => void toggleNodeStarred(item.path),
+      },
+      ...FILE_TAGS.map((tag) => {
+        const hasTag = Boolean(item.tags?.includes(tag.id));
+        return {
+          id: `tag-${tag.id}`,
+          label: `${hasTag ? '✓ ' : '• '}태그: ${tag.label}`,
+          onClick: () => void toggleNodeTag(item.path, tag.id),
+        };
+      }),
+      {
         id: 'rename',
         label: '이름 바꾸기',
         shortcut: 'F2',
+        dividerBefore: true,
         onClick: () => {
           setRenamingPath(item.path);
           setRenameDraft(item.name);
@@ -638,6 +656,7 @@ export function DesktopCanvas() {
     const isSelected = selectedPaths.includes(item.path);
     const isRenaming = renamingPath === item.path;
     const isBeingDragged = draggingPath === item.path;
+    const tags = item.tags ?? [];
     return (
       <div
         key={item.path}
@@ -688,7 +707,39 @@ export function DesktopCanvas() {
             onClick={(e) => e.stopPropagation()}
           />
         ) : (
-          <span className="desktop-icon-label">{item.name}</span>
+          <span className="desktop-icon-label">
+            {item.starred && (
+              <span style={{ color: '#ffd60a', marginRight: 3 }} title="즐겨찾기">
+                ★
+              </span>
+            )}
+            {tags.length > 0 && (
+              <span
+                style={{
+                  display: 'inline-flex',
+                  alignItems: 'center',
+                  gap: 2.5,
+                  marginRight: 4,
+                  verticalAlign: 'middle',
+                }}
+              >
+                {tags.map((tid) => (
+                  <span
+                    key={tid}
+                    title={FILE_TAG_MAP[tid].label}
+                    style={{
+                      width: 6.5,
+                      height: 6.5,
+                      borderRadius: '50%',
+                      background: FILE_TAG_MAP[tid].color,
+                      boxShadow: '0 0 0 1px rgba(0,0,0,0.45)',
+                    }}
+                  />
+                ))}
+              </span>
+            )}
+            {item.name}
+          </span>
         )}
       </div>
     );
