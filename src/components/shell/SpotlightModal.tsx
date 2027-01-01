@@ -1,5 +1,14 @@
-import { Calculator, CornerDownLeft, Search } from 'lucide-react';
+import {
+  ArrowRightLeft,
+  Calculator,
+  CornerDownLeft,
+  Eye,
+  Search,
+  Settings,
+  Type,
+} from 'lucide-react';
 import React, { useEffect, useMemo, useState } from 'react';
+import { listInstalledFonts } from '../../os/fonts/fontManager';
 import { APP_CATEGORIES, APP_DEFINITIONS, DOCK_APPS } from '../../os/registry/apps';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
@@ -7,34 +16,87 @@ import { useWindowStore } from '../../os/store/useWindowStore';
 import type { AppId, VfsNode } from '../../os/types';
 import { formatBytes, isEncryptedNode, isImageNode } from '../../os/vfs/pathUtils';
 import { AppSquircleIcon, VfsNodeGlyph } from '../ui/OsIcons';
+import {
+  tryConvertUnit,
+  tryEvaluateScientificMath,
+  type UnitConversionResult,
+} from './spotlightEvaluators';
 
-function tryEvaluateMath(raw: string): string | null {
-  const expr = raw.trim().replace(/^=/, '').trim();
-  if (!expr) return null;
-  if (!/^[0-9+\-*/().%\s]+$/.test(expr)) return null;
-  if (!/[+\-*/%]/.test(expr) && !raw.trim().startsWith('=')) return null;
-  try {
-    const fn = new Function(`return (${expr})`);
-    const val = fn();
-    if (typeof val === 'number' && Number.isFinite(val)) {
-      return Number.isInteger(val) ? String(val) : Number(val.toFixed(8)).toString();
-    }
-    return null;
-  } catch {
-    return null;
-  }
+interface SettingsShortcutDef {
+  tab: 'appearance' | 'wallpaper' | 'fonts' | 'security' | 'sync' | 'backup';
+  title: string;
+  subtitle: string;
+  keywords: string[];
+}
+
+const SETTINGS_SHORTCUTS: SettingsShortcutDef[] = [
+  {
+    tab: 'appearance',
+    title: '시스템 설정 — 외관 & 테마',
+    subtitle: '다크/라이트 모드, 강조색, Dock 크기, 데스크톱 위젯',
+    keywords: ['외관', '테마', '다크', '라이트', '위젯', '독', 'appearance', 'theme', 'dark', 'dock'],
+  },
+  {
+    tab: 'wallpaper',
+    title: '시스템 설정 — 배경화면',
+    subtitle: 'macOS Sonoma 배경화면 프리셋 및 내 사진 적용',
+    keywords: ['배경화면', '월페이퍼', '배경', 'wallpaper', 'sonoma'],
+  },
+  {
+    tab: 'fonts',
+    title: '시스템 설정 — 폰트 관리',
+    subtitle: '개인 .ttf / .otf / .woff2 서체 추가 및 오피스·OS 적용',
+    keywords: ['폰트', '서체', '글꼴', 'ttf', 'otf', 'woff2', 'font', 'fonts'],
+  },
+  {
+    tab: 'security',
+    title: '시스템 설정 — 보안 & 잠금화면',
+    subtitle: '사용자 이름, 잠금화면 비밀번호 설정',
+    keywords: ['보안', '잠금', '비밀번호', '암호', 'security', 'lock', 'passcode'],
+  },
+  {
+    tab: 'sync',
+    title: '시스템 설정 — Google Drive 동기화',
+    subtitle: '실시간 클라우드 자동 동기화 및 충돌 관리',
+    keywords: ['동기화', '구글', '드라이브', '클라우드', '충돌', 'sync', 'drive', 'cloud'],
+  },
+  {
+    tab: 'backup',
+    title: '시스템 설정 — 저장소 & 스냅샷 백업',
+    subtitle: '폴더별 용량 대시보드, 로컬 복구 스냅샷, ZIP 백업/복원',
+    keywords: ['백업', '저장소', '용량', '스냅샷', '복원', '초기화', 'zip', 'backup', 'storage', 'snapshot'],
+  },
+];
+
+function extractContentSnippet(content: string, qLower: string): string | null {
+  const idx = content.toLowerCase().indexOf(qLower);
+  if (idx < 0) return null;
+  const start = Math.max(0, idx - 36);
+  const end = Math.min(content.length, idx + qLower.length + 76);
+  const prefix = start > 0 ? '…' : '';
+  const suffix = end < content.length ? '…' : '';
+  return `${prefix}${content.slice(start, end).replace(/\s+/g, ' ').trim()}${suffix}`;
 }
 
 interface SpotlightItem {
   id: string;
-  group: '최고 인기 항목' | '계산기' | '응용 프로그램' | '문서 및 파일';
+  group:
+    | '최고 인기 항목'
+    | '단위 변환'
+    | '계산기'
+    | '응용 프로그램'
+    | '시스템 설정 및 폰트'
+    | '문서 및 파일';
   title: string;
   subtitle: string;
-  kind: 'math' | 'app' | 'file';
+  kind: 'unit' | 'math' | 'app' | 'settings' | 'font' | 'file';
   appId?: AppId;
   node?: VfsNode;
+  contentSnippet?: string;
   mathExpr?: string;
   mathVal?: string;
+  unitResult?: UnitConversionResult;
+  fontFamily?: string;
   icon: React.ReactNode;
   action: () => void;
 }
@@ -42,9 +104,10 @@ interface SpotlightItem {
 export function SpotlightModal() {
   const spotlightOpen = useSystemStore((s) => s.spotlightOpen);
   const setSpotlightOpen = useSystemStore((s) => s.setSpotlightOpen);
+  const setSystemFont = useSystemStore((s) => s.setSystemFont);
+  const openQuickLook = useSystemStore((s) => s.openQuickLook);
   const notify = useSystemStore((s) => s.notify);
   const openApp = useWindowStore((s) => s.openApp);
-  const searchNodes = useVfsStore((s) => s.searchNodes);
   const openNode = useVfsStore((s) => s.openNode);
 
   const [query, setQuery] = useState('');
@@ -69,18 +132,40 @@ export function SpotlightModal() {
   }, [setSpotlightOpen]);
 
   const results = useMemo<SpotlightItem[]>(() => {
+    if (!spotlightOpen) return [];
     const items: SpotlightItem[] = [];
     const q = query.trim().toLowerCase();
 
-    const mathResult = tryEvaluateMath(query);
+    // 1. Unit Converter (e.g., "100 km to mi", "25 c to f", "512 mb to gb")
+    const unitResult = tryConvertUnit(query);
+    if (unitResult) {
+      items.push({
+        id: 'unit-convert',
+        group: '단위 변환',
+        title: unitResult.summary,
+        subtitle: `${unitResult.category} · Enter를 눌러 결과 복사`,
+        kind: 'unit',
+        unitResult,
+        icon: <ArrowRightLeft size={19} color="#34d399" />,
+        action: () => {
+          const text = `${unitResult.outputValue} ${unitResult.outputUnit}`;
+          void navigator.clipboard?.writeText(text);
+          notify('단위 변환 결과 복사됨', `${text} 값이 클립보드에 복사되었습니다.`, 'success');
+        },
+      });
+    }
+
+    // 2. Scientific Math Evaluator (e.g., "2^10 * sin(45 deg)", "= sqrt(144) + 5!")
+    const mathResult = unitResult ? null : tryEvaluateScientificMath(query);
     if (mathResult !== null) {
+      const cleanExpr = query.trim().replace(/^=/, '').trim();
       items.push({
         id: 'math-eval',
         group: '계산기',
-        title: `${query.trim().replace(/^=/, '').trim()} = ${mathResult}`,
-        subtitle: '계산기 · Enter를 눌러 복사',
+        title: `${cleanExpr} = ${mathResult}`,
+        subtitle: '공학용 수식 계산 · Enter를 눌러 복사',
         kind: 'math',
-        mathExpr: query.trim().replace(/^=/, '').trim(),
+        mathExpr: cleanExpr,
         mathVal: mathResult,
         icon: <AppSquircleIcon appId="calculator" size={22} />,
         action: () => {
@@ -90,6 +175,7 @@ export function SpotlightModal() {
       });
     }
 
+    // 3. Built-in Apps
     const matchedApps = DOCK_APPS.filter((id) => {
       if (!q) return true;
       const def = APP_DEFINITIONS[id];
@@ -115,16 +201,86 @@ export function SpotlightModal() {
       });
     });
 
+    // 4. Direct Settings Tabs & Installed Custom Fonts Jump
     if (q) {
-      const files = searchNodes(q);
-      for (const node of files.slice(0, 12)) {
+      for (const sc of SETTINGS_SHORTCUTS) {
+        if (
+          sc.title.toLowerCase().includes(q) ||
+          sc.subtitle.toLowerCase().includes(q) ||
+          sc.keywords.some((kw) => kw.includes(q) || q.includes(kw))
+        ) {
+          items.push({
+            id: `settings-${sc.tab}`,
+            group: '시스템 설정 및 폰트',
+            title: sc.title,
+            subtitle: sc.subtitle,
+            kind: 'settings',
+            icon: <Settings size={18} color="var(--accent)" />,
+            action: () => openApp('settings', { initialTab: sc.tab }, '시스템 설정'),
+          });
+        }
+      }
+
+      const nodes = useVfsStore.getState().nodes;
+      const installedFonts = listInstalledFonts(nodes);
+      for (const font of installedFonts) {
+        if (
+          font.family.toLowerCase().includes(q) ||
+          font.fileName.toLowerCase().includes(q) ||
+          q === '폰트' ||
+          q === '서체'
+        ) {
+          items.push({
+            id: `font-${font.path}`,
+            group: '시스템 설정 및 폰트',
+            title: `서체: ${font.family}`,
+            subtitle: `${font.format} · Enter로 시스템 폰트 관리 열기`,
+            kind: 'font',
+            fontFamily: font.family,
+            icon: <Type size={18} color="#a78bfa" />,
+            action: () => openApp('settings', { initialTab: 'fonts' }, '시스템 설정 — 폰트'),
+          });
+        }
+      }
+
+      // 5. VFS Filename + Full-Text Content Search
+      const allNodes = Object.values(nodes).filter(
+        (n) => n.path !== '/' && !n.path.startsWith('/Trash/')
+      );
+      const nameMatches: { node: VfsNode; snippet?: string }[] = [];
+      const contentMatches: { node: VfsNode; snippet: string }[] = [];
+
+      for (const node of allNodes) {
+        const nameHit =
+          node.name.toLowerCase().includes(q) || node.path.toLowerCase().includes(q);
+        let snippet: string | null = null;
+        if (
+          node.type === 'file' &&
+          !isEncryptedNode(node) &&
+          node.content &&
+          !node.content.startsWith('data:') &&
+          q.length >= 2
+        ) {
+          snippet = extractContentSnippet(node.content, q);
+        }
+
+        if (nameHit) {
+          nameMatches.push({ node, snippet: snippet ?? undefined });
+        } else if (snippet) {
+          contentMatches.push({ node, snippet });
+        }
+      }
+
+      const combinedFiles = [...nameMatches, ...contentMatches].slice(0, 14);
+      for (const { node, snippet } of combinedFiles) {
         items.push({
           id: `file-${node.path}`,
           group: '문서 및 파일',
           title: node.name,
-          subtitle: node.path,
+          subtitle: snippet ? `${node.path} · "${snippet}"` : node.path,
           kind: 'file',
           node,
+          contentSnippet: snippet,
           icon: <VfsNodeGlyph node={node} size={22} />,
           action: () => openNode(node),
         });
@@ -132,15 +288,17 @@ export function SpotlightModal() {
     }
 
     return items;
-  }, [query, notify, openApp, searchNodes, openNode]);
+  }, [spotlightOpen, query, notify, openApp, openNode]);
 
   if (!spotlightOpen) return null;
 
   const safeIndex = Math.min(selectedIdx, Math.max(0, results.length - 1));
   const activeItem = results[safeIndex] ?? null;
 
-  // Group items while preserving original flat index for keyboard nav
-  const grouped: { group: SpotlightItem['group']; entries: { item: SpotlightItem; flatIdx: number }[] }[] = [];
+  const grouped: {
+    group: SpotlightItem['group'];
+    entries: { item: SpotlightItem; flatIdx: number }[];
+  }[] = [];
   results.forEach((item, flatIdx) => {
     const existing = grouped.find((g) => g.group === item.group);
     if (existing) existing.entries.push({ item, flatIdx });
@@ -164,7 +322,7 @@ export function SpotlightModal() {
             autoFocus
             id="spotlight-search-input"
             className="mac-spotlight-input"
-            placeholder="Spotlight 검색"
+            placeholder="앱, 파일 내용, 수식(2^10 * sin(45 deg)), 단위(100 km to mi) 검색"
             value={query}
             onChange={(e) => {
               setQuery(e.target.value);
@@ -230,16 +388,44 @@ export function SpotlightModal() {
             {/* Right Live Preview Column */}
             <div className="mac-spotlight-preview">
               {!activeItem ? (
-                <div style={{ color: 'var(--text-muted)', fontSize: 12.5 }}>
-                  앱 이름, 파일명 또는 수식(예: <code>128 * 24</code>)을 입력해 보세요.
+                <div style={{ color: 'var(--text-muted)', fontSize: 12.5, lineHeight: 1.7 }}>
+                  앱, 파일 본문, 설정 탭, 수식(<code>2^10 * sin(45 deg)</code>) 또는 단위 변환(
+                  <code>100 km to mi</code>, <code>25 c to f</code>)을 입력해 보세요.
+                </div>
+              ) : activeItem.kind === 'unit' && activeItem.unitResult ? (
+                <div className="mac-sp-preview-inner">
+                  <ArrowRightLeft size={34} color="#34d399" />
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', marginTop: 10 }}>
+                    {activeItem.unitResult.category}
+                  </div>
+                  <div style={{ fontSize: 14, color: 'var(--text-secondary)', marginTop: 4 }}>
+                    {activeItem.unitResult.inputLabel}
+                  </div>
+                  <div style={{ fontSize: 34, fontWeight: 700, letterSpacing: '-0.03em', marginTop: 6 }}>
+                    {activeItem.unitResult.outputValue}{' '}
+                    <span style={{ fontSize: 20, color: 'var(--accent)' }}>
+                      {activeItem.unitResult.outputUnit}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    className="os-btn os-btn-primary"
+                    style={{ marginTop: 18 }}
+                    onClick={() => {
+                      activeItem.action();
+                      setSpotlightOpen(false);
+                    }}
+                  >
+                    변환 결과 복사
+                  </button>
                 </div>
               ) : activeItem.kind === 'math' ? (
                 <div className="mac-sp-preview-inner">
                   <Calculator size={36} color="#ff9f0a" />
-                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 12 }}>
+                  <div style={{ fontSize: 13, color: 'var(--text-secondary)', marginTop: 12, textAlign: 'center' }}>
                     {activeItem.mathExpr}
                   </div>
-                  <div style={{ fontSize: 38, fontWeight: 700, letterSpacing: '-0.03em', marginTop: 4 }}>
+                  <div style={{ fontSize: 36, fontWeight: 700, letterSpacing: '-0.03em', marginTop: 4 }}>
                     = {activeItem.mathVal}
                   </div>
                   <button
@@ -253,6 +439,72 @@ export function SpotlightModal() {
                   >
                     클립보드에 복사
                   </button>
+                </div>
+              ) : activeItem.kind === 'settings' ? (
+                <div className="mac-sp-preview-inner">
+                  <AppSquircleIcon appId="settings" size={76} />
+                  <div style={{ fontSize: 16.5, fontWeight: 700, marginTop: 14, textAlign: 'center' }}>
+                    {activeItem.title}
+                  </div>
+                  <div style={{ fontSize: 12, color: 'var(--text-secondary)', marginTop: 6, textAlign: 'center', maxWidth: 260, lineHeight: 1.5 }}>
+                    {activeItem.subtitle}
+                  </div>
+                  <button
+                    type="button"
+                    className="os-btn os-btn-primary"
+                    style={{ marginTop: 16 }}
+                    onClick={() => {
+                      activeItem.action();
+                      setSpotlightOpen(false);
+                    }}
+                  >
+                    설정 탭 바로 열기
+                  </button>
+                </div>
+              ) : activeItem.kind === 'font' && activeItem.fontFamily ? (
+                <div className="mac-sp-preview-inner">
+                  <Type size={36} color="#a78bfa" />
+                  <div style={{ fontSize: 16, fontWeight: 700, marginTop: 10 }}>
+                    {activeItem.fontFamily}
+                  </div>
+                  <div
+                    style={{
+                      marginTop: 12,
+                      padding: '12px 14px',
+                      borderRadius: 10,
+                      background: 'var(--surface-panel)',
+                      border: '1px solid var(--border-subtle)',
+                      fontFamily: `"${activeItem.fontFamily}", sans-serif`,
+                      fontSize: 18,
+                      textAlign: 'center',
+                      width: '100%',
+                    }}
+                  >
+                    다람쥐 헌 쳇바퀴에 타고파 · AetherOS 123
+                  </div>
+                  <div style={{ display: 'flex', gap: 8, marginTop: 14 }}>
+                    <button
+                      type="button"
+                      className="os-btn os-btn-primary"
+                      onClick={() => {
+                        setSystemFont(activeItem.fontFamily!);
+                        notify('시스템 서체 변경됨', `'${activeItem.fontFamily}' 서체가 OS 전체에 적용되었습니다.`, 'success');
+                        setSpotlightOpen(false);
+                      }}
+                    >
+                      OS UI 폰트로 적용
+                    </button>
+                    <button
+                      type="button"
+                      className="os-btn"
+                      onClick={() => {
+                        activeItem.action();
+                        setSpotlightOpen(false);
+                      }}
+                    >
+                      폰트 관리
+                    </button>
+                  </div>
                 </div>
               ) : activeItem.kind === 'app' && activeItem.appId ? (
                 <div className="mac-sp-preview-inner">
@@ -308,14 +560,42 @@ export function SpotlightModal() {
                     <span>크기</span>
                     <strong>{formatBytes(activeItem.node.size)}</strong>
                   </div>
-                  {!isEncryptedNode(activeItem.node) &&
+                  {activeItem.contentSnippet ? (
+                    <pre className="mac-sp-snippet">{activeItem.contentSnippet}</pre>
+                  ) : (
+                    !isEncryptedNode(activeItem.node) &&
                     activeItem.node.type === 'file' &&
                     activeItem.node.content &&
                     !activeItem.node.content.startsWith('data:') && (
                       <pre className="mac-sp-snippet">
                         {activeItem.node.content.slice(0, 260)}
                       </pre>
-                    )}
+                    )
+                  )}
+                  <div style={{ display: 'flex', gap: 8, marginTop: 12 }}>
+                    <button
+                      type="button"
+                      className="os-btn os-btn-primary"
+                      onClick={() => {
+                        activeItem.action();
+                        setSpotlightOpen(false);
+                      }}
+                    >
+                      열기
+                    </button>
+                    <button
+                      type="button"
+                      className="os-btn"
+                      onClick={() => {
+                        const targetPath = activeItem.node!.path;
+                        setSpotlightOpen(false);
+                        openQuickLook(targetPath);
+                      }}
+                    >
+                      <Eye size={13} />
+                      <span>훑어보기</span>
+                    </button>
+                  </div>
                 </div>
               ) : null}
             </div>

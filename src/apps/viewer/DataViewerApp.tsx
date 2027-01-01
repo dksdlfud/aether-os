@@ -14,9 +14,17 @@ import {
 } from 'lucide-react';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
-import type { WindowInstance } from '../../os/types';
+import type { VfsNode, WindowInstance } from '../../os/types';
 import { getExtension, isEncryptedNode } from '../../os/vfs/pathUtils';
+
+const isViewableDataNode = (n: VfsNode) => {
+  if (n.type !== 'file' || n.path.startsWith('/Trash/') || isEncryptedNode(n)) return false;
+  const ext = getExtension(n.name);
+  return ['csv', 'tsv', 'json', 'pdf'].includes(ext) || n.mimeType === 'application/pdf';
+};
+const sortByNameKo = (a: VfsNode, b: VfsNode) => a.name.localeCompare(b.name, 'ko');
 
 function parseDelimitedText(raw: string, delimiter = ','): string[][] {
   const rows: string[][] = [];
@@ -140,23 +148,13 @@ function JsonTreeNode({ label, value, depth = 0 }: { label?: string; value: unkn
 }
 
 export function DataViewerApp({ win }: { win: WindowInstance }) {
-  const nodes = useVfsStore((s) => s.nodes);
+  const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const createFile = useVfsStore((s) => s.createFile);
   const importExternalFiles = useVfsStore((s) => s.importExternalFiles);
   const notify = useSystemStore((s) => s.notify);
 
-  const viewableFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => {
-          if (n.type !== 'file' || n.path.startsWith('/Trash/') || isEncryptedNode(n)) return false;
-          const ext = getExtension(n.name);
-          return ['csv', 'tsv', 'json', 'pdf'].includes(ext) || n.mimeType === 'application/pdf';
-        })
-        .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
-    [nodes]
-  );
+  const viewableFiles = useVfsFiles(isViewableDataNode, sortByNameKo);
 
   const [activePath, setActivePath] = useState<string | null>(
     win.payload?.filePath ?? viewableFiles[0]?.path ?? null
@@ -175,7 +173,9 @@ export function DataViewerApp({ win }: { win: WindowInstance }) {
     }
   }, [win.payload?.filePath]);
 
-  const currentNode = activePath ? nodes[activePath] : viewableFiles[0] ?? null;
+  const currentNode = activePath
+    ? (viewableFiles.find((f) => f.path === activePath) ?? getNode(activePath) ?? null)
+    : viewableFiles[0] ?? null;
   const ext = currentNode ? getExtension(currentNode.name) : '';
   const isCsv = ext === 'csv' || ext === 'tsv';
   const isPdf = ext === 'pdf' || currentNode?.mimeType === 'application/pdf';

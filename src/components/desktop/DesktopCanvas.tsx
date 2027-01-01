@@ -105,6 +105,7 @@ export function DesktopCanvas() {
   const openContextMenu = useSystemStore((s) => s.openContextMenu);
   const closeAllPopovers = useSystemStore((s) => s.closeAllPopovers);
   const openCryptoPrompt = useSystemStore((s) => s.openCryptoPrompt);
+  const openQuickLook = useSystemStore((s) => s.openQuickLook);
   const widgets = useSystemStore((s) => s.widgets);
   const updateWidgets = useSystemStore((s) => s.updateWidgets);
   const desktopSnapToGrid = useSystemStore((s) => s.desktopSnapToGrid);
@@ -160,7 +161,10 @@ export function DesktopCanvas() {
       if (activeWindowId !== null) return;
 
       const mod = e.metaKey || e.ctrlKey;
-      if (mod && e.key.toLowerCase() === 'a') {
+      if (e.code === 'Space' && !mod && !e.altKey && selectedPaths.length === 1) {
+        e.preventDefault();
+        openQuickLook(selectedPaths[0]);
+      } else if (mod && e.key.toLowerCase() === 'a') {
         e.preventDefault();
         setSelectedPaths(useVfsStore.getState().listChildren('/Desktop').map((n) => n.path));
       } else if (mod && e.key.toLowerCase() === 'c' && selectedPaths.length > 0) {
@@ -189,7 +193,7 @@ export function DesktopCanvas() {
     };
     window.addEventListener('keydown', onKeyDown);
     return () => window.removeEventListener('keydown', onKeyDown);
-  }, [activeWindowId, notify, pasteClipboard, selectedPaths, setClipboard, trashNode]);
+  }, [activeWindowId, notify, openQuickLook, pasteClipboard, selectedPaths, setClipboard, trashNode]);
 
   const commitRename = async () => {
     if (renamingPath && renameDraft.trim()) {
@@ -511,6 +515,11 @@ export function DesktopCanvas() {
         id: 'open',
         label: encrypted ? '복호화 잠금 해제...' : '열기',
         onClick: () => openNode(item),
+      },
+      {
+        id: 'quicklook',
+        label: '훑어보기 (Space)',
+        onClick: () => openQuickLook(item.path),
       },
       ...(item.type === 'file' && !encrypted && (isDataOrPdfNode(item) || ext === 'json')
         ? [

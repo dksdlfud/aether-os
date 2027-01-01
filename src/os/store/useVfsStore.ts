@@ -10,6 +10,7 @@ import {
   persistNodeToDb,
   replaceAllVfsInDb,
   resetAllVfsInDb,
+  saveLocalSnapshot,
 } from '../vfs/db';
 import {
   getAssociatedApp,
@@ -652,6 +653,10 @@ export const useVfsStore = create<VfsState>((rawSet, get) => {
   },
 
   importFullBackupZip: async (file) => {
+    const currentNodes = get().nodes;
+    if (Object.values(currentNodes).some((n) => n.type === 'file')) {
+      await saveLocalSnapshot(currentNodes, 'ZIP 백업 복원 전 자동 스냅샷', 'pre-zip-import').catch(() => {});
+    }
     const extracted = await extractZipToEntries(file, '/');
     for (const fPath of extracted.folders) {
       if (!get().exists(fPath)) {
@@ -679,11 +684,15 @@ export const useVfsStore = create<VfsState>((rawSet, get) => {
   },
 
   factoryResetVfs: async () => {
+    const currentNodes = get().nodes;
+    if (Object.values(currentNodes).some((n) => n.type === 'file')) {
+      await saveLocalSnapshot(currentNodes, '초기화 전 자동 스냅샷', 'pre-reset').catch(() => {});
+    }
     const seeded = await resetAllVfsInDb();
     set({ nodes: seeded, clipboard: null });
     useSystemStore
       .getState()
-      .notify('초기화 완료', '가상 파일 시스템이 초기 상태로 복구되었습니다.', 'info');
+      .notify('초기화 완료', '가상 파일 시스템이 초기 상태로 복구되었습니다. (직전 상태는 스냅샷에 보관됨)', 'info');
   },
 
   replaceAllNodes: async (nextNodes) => {

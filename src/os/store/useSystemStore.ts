@@ -39,6 +39,7 @@ interface SystemState {
   cheatSheetOpen: boolean;
   contextMenu: ContextMenuState | null;
   cryptoPrompt: CryptoPromptState | null;
+  quickLookPath: string | null;
 
   notifications: OsNotification[];
   toasts: OsNotification[];
@@ -77,6 +78,9 @@ interface SystemState {
 
   openCryptoPrompt: (prompt: CryptoPromptState) => void;
   closeCryptoPrompt: () => void;
+
+  openQuickLook: (path: string) => void;
+  closeQuickLook: () => void;
 
   notify: (title: string, message: string, type?: OsNotification['type']) => void;
   dismissToast: (id: string) => void;
@@ -198,6 +202,7 @@ export const useSystemStore = create<SystemState>()(
       cheatSheetOpen: false,
       contextMenu: null,
       cryptoPrompt: null,
+      quickLookPath: null,
 
       notifications: [
         {
@@ -338,6 +343,9 @@ export const useSystemStore = create<SystemState>()(
 
       openCryptoPrompt: (cryptoPrompt) => set({ cryptoPrompt, contextMenu: null }),
       closeCryptoPrompt: () => set({ cryptoPrompt: null }),
+
+      openQuickLook: (quickLookPath) => set({ quickLookPath, contextMenu: null }),
+      closeQuickLook: () => set({ quickLookPath: null }),
 
       notify: (title, message, type = 'info') => {
         const item: OsNotification = {

@@ -14,6 +14,7 @@ import {
 import {
   buildSyncSnapshotZip,
   parseSyncSnapshotZip,
+  saveLocalSnapshot,
   type SyncSnapshotSettings,
 } from '../vfs/db';
 import { useSystemStore } from './useSystemStore';
@@ -98,6 +99,7 @@ interface DriveSyncState {
   resolveConflictUseRemote: () => Promise<void>;
   resolveConflictUseLocal: () => Promise<void>;
   resolveConflictBackupThenRemote: () => Promise<void>;
+  resolveConflictSmartMerge: () => Promise<void>;
   dismissConflict: () => void;
   checkRemoteUpdates: () => Promise<void>;
   scheduleAutoPush: () => void;
@@ -447,6 +449,14 @@ export const useDriveSyncStore = create<DriveSyncState>()(
 
             isApplyingRemote = true;
             try {
+              const prevLocalNodes = useVfsStore.getState().nodes;
+              if (Object.values(prevLocalNodes).some((n) => n.type === 'file')) {
+                await saveLocalSnapshot(
+                  prevLocalNodes,
+                  'Drive 불러오기 전 자동 스냅샷',
+                  'pre-sync-pull'
+                ).catch(() => {});
+              }
               await useVfsStore.getState().replaceAllNodes(payload.nodes);
               if (payload.settings) {
                 const curSys = useSystemStore.getState();
@@ -519,6 +529,80 @@ export const useDriveSyncStore = create<DriveSyncState>()(
           await useVfsStore.getState().exportFullBackupZip();
           set({ conflict: null });
           await get().pullNow(false, true);
+        },
+
+        resolveConflictSmartMerge: async () => {
+          const state = get();
+          if (!state.accessToken) return;
+          if (inFlightSync) return;
+
+          inFlightSync = true;
+          set({ status: 'syncing', errorMessage: null });
+
+          try {
+            const token = state.accessToken;
+            let folderId = state.folderId;
+            if (!folderId) {
+              folderId = await ensureSyncFolder(token);
+              set({ folderId });
+            }
+
+            const remoteFile = state.conflict?.remoteFileId
+              ? { id: state.conflict.remoteFileId }
+              : await findSyncFile(token, folderId);
+
+            if (!remoteFile) {
+              inFlightSync = false;
+              set({ conflict: null });
+              await get().pushNow(false, true);
+              return;
+            }
+
+            const localNodes = useVfsStore.getState().nodes;
+            await saveLocalSnapshot(localNodes, '충돌 병합 전 자동 스냅샷', 'pre-merge').catch(() => {});
+
+            const blob = await downloadSyncSnapshot(token, remoteFile.id);
+            const remotePayload = await parseSyncSnapshotZip(blob);
+            if (!remotePayload) {
+              throw new Error('원격 동기화 파일을 읽을 수 없습니다.');
+            }
+
+            // Merge per path keeping the node with the newer updatedAt timestamp
+            const merged = { ...remotePayload.nodes };
+            for (const [path, localNode] of Object.entries(localNodes)) {
+              const remoteNode = merged[path];
+              if (!remoteNode || localNode.updatedAt >= remoteNode.updatedAt) {
+                merged[path] = localNode;
+              }
+            }
+
+            isApplyingRemote = true;
+            try {
+              await useVfsStore.getState().replaceAllNodes(merged);
+            } finally {
+              setTimeout(() => {
+                isApplyingRemote = false;
+              }, 90);
+            }
+
+            inFlightSync = false;
+            set({ conflict: null });
+            await get().pushNow(false, true);
+
+            const fileCount = Object.values(merged).filter((n) => n.type === 'file').length;
+            useSystemStore
+              .getState()
+              .notify(
+                '스마트 병합 완료',
+                `로컬과 클라우드의 최신 파일을 병합해 동기화했습니다 (총 ${fileCount}개 파일).`,
+                'success'
+              );
+          } catch (err) {
+            inFlightSync = false;
+            const msg = err instanceof Error ? err.message : '충돌 병합 중 오류가 발생했습니다.';
+            set({ status: 'error', errorMessage: msg });
+            useSystemStore.getState().notify('병합 실패', msg, 'warning');
+          }
         },
 
         dismissConflict: () => {

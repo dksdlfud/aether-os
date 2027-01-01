@@ -8,6 +8,23 @@ import type {
 } from '../types';
 import { getBaseName, getParentPath, guessMimeType, joinPath, normalizePath } from './pathUtils';
 
+export type SnapshotReason =
+  | 'manual'
+  | 'pre-sync-pull'
+  | 'pre-zip-import'
+  | 'pre-reset'
+  | 'pre-merge';
+
+export interface VfsSnapshotRecord {
+  id: string;
+  label: string;
+  reason: SnapshotReason;
+  createdAt: number;
+  fileCount: number;
+  totalBytes: number;
+  nodes: Record<string, VfsNode>;
+}
+
 interface PersonalOsDB extends DBSchema {
   vfs_nodes: {
     key: string;
@@ -16,10 +33,15 @@ interface PersonalOsDB extends DBSchema {
       'by-parent': string;
     };
   };
+  vfs_snapshots: {
+    key: string;
+    value: VfsSnapshotRecord;
+  };
 }
 
 const DB_NAME = 'aether-personal-os-v1';
-const DB_VERSION = 1;
+const DB_VERSION = 2;
+const MAX_LOCAL_SNAPSHOTS = 10;
 
 let dbPromise: Promise<IDBPDatabase<PersonalOsDB>> | null = null;
 
@@ -31,10 +53,64 @@ export function getVfsDb(): Promise<IDBPDatabase<PersonalOsDB>> {
           const store = db.createObjectStore('vfs_nodes', { keyPath: 'path' });
           store.createIndex('by-parent', 'parentPath');
         }
+        if (!db.objectStoreNames.contains('vfs_snapshots')) {
+          db.createObjectStore('vfs_snapshots', { keyPath: 'id' });
+        }
       },
     });
   }
   return dbPromise;
+}
+
+export async function saveLocalSnapshot(
+  nodes: Record<string, VfsNode>,
+  label: string,
+  reason: SnapshotReason
+): Promise<VfsSnapshotRecord> {
+  const db = await getVfsDb();
+  let fileCount = 0;
+  let totalBytes = 0;
+  for (const n of Object.values(nodes)) {
+    if (n.type === 'file') {
+      fileCount++;
+      totalBytes += n.size || 0;
+    }
+  }
+  const record: VfsSnapshotRecord = {
+    id: `snap-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+    label,
+    reason,
+    createdAt: Date.now(),
+    fileCount,
+    totalBytes,
+    nodes,
+  };
+  await db.put('vfs_snapshots', record);
+
+  // Prune oldest snapshots beyond MAX_LOCAL_SNAPSHOTS
+  const all = await db.getAll('vfs_snapshots');
+  if (all.length > MAX_LOCAL_SNAPSHOTS) {
+    all.sort((a, b) => b.createdAt - a.createdAt);
+    const toDelete = all.slice(MAX_LOCAL_SNAPSHOTS);
+    const tx = db.transaction('vfs_snapshots', 'readwrite');
+    for (const old of toDelete) {
+      await tx.store.delete(old.id);
+    }
+    await tx.done;
+  }
+
+  return record;
+}
+
+export async function listLocalSnapshots(): Promise<VfsSnapshotRecord[]> {
+  const db = await getVfsDb();
+  const all = await db.getAll('vfs_snapshots');
+  return all.sort((a, b) => b.createdAt - a.createdAt);
+}
+
+export async function deleteLocalSnapshot(id: string): Promise<void> {
+  const db = await getVfsDb();
+  await db.delete('vfs_snapshots', id);
 }
 
 function makeFolder(path: string, now: number): VfsNode {

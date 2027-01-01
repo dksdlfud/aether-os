@@ -1,34 +1,28 @@
 import { Copy, ExternalLink, FolderOpen, RefreshCw, X } from 'lucide-react';
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
-import { useVfsStore } from '../../os/store/useVfsStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
+import type { VfsNode } from '../../os/types';
 import { formatBytes, isEncryptedNode } from '../../os/vfs/pathUtils';
 
 const CYBERCHEF_URL = 'https://gchq.github.io/CyberChef/';
 
+const isReadableTextFile = (n: VfsNode) =>
+  n.type === 'file' &&
+  !n.path.startsWith('/Trash/') &&
+  !isEncryptedNode(n) &&
+  !n.mimeType.startsWith('image/') &&
+  !n.mimeType.startsWith('audio/') &&
+  !n.mimeType.startsWith('video/') &&
+  n.mimeType !== 'application/pdf';
+
 export default function CyberChefApp() {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
 
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showFiles, setShowFiles] = useState(false);
 
-  const textFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter(
-          (n) =>
-            n.type === 'file' &&
-            !n.path.startsWith('/Trash/') &&
-            !isEncryptedNode(n) &&
-            !n.mimeType.startsWith('image/') &&
-            !n.mimeType.startsWith('audio/') &&
-            !n.mimeType.startsWith('video/') &&
-            n.mimeType !== 'application/pdf'
-        )
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const textFiles = useVfsFiles(isReadableTextFile);
 
   const handleCopyText = useCallback(
     async (text: string, name: string) => {

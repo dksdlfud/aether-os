@@ -12,6 +12,7 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
 import type { VfsNode, WindowInstance } from '../../os/types';
@@ -67,7 +68,6 @@ export function OfficeShell({
   children,
 }: OfficeShellProps) {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -106,12 +106,8 @@ export function OfficeShell({
 
   const mimeType = OFFICE_MIMES[format];
 
-  const matchingVfsFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => n.type === 'file' && !n.path.startsWith('/Trash/') && !isEncryptedNode(n) && matchesNode(n))
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [matchesNode, nodes]
+  const matchingVfsFiles = useVfsFiles(
+    (n) => n.type === 'file' && !n.path.startsWith('/Trash/') && !isEncryptedNode(n) && matchesNode(n)
   );
 
   const openDocument = useCallback(

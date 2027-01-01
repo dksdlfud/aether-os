@@ -36,11 +36,13 @@ export function SystemModals() {
   const decryptNodeWithPassword = useVfsStore((s) => s.decryptNodeWithPassword);
 
   const conflict = useDriveSyncStore((s) => s.conflict);
+  const lastSyncedAt = useDriveSyncStore((s) => s.lastSyncedAt);
   const resolveConflictUseRemote = useDriveSyncStore((s) => s.resolveConflictUseRemote);
   const resolveConflictUseLocal = useDriveSyncStore((s) => s.resolveConflictUseLocal);
   const resolveConflictBackupThenRemote = useDriveSyncStore(
     (s) => s.resolveConflictBackupThenRemote
   );
+  const resolveConflictSmartMerge = useDriveSyncStore((s) => s.resolveConflictSmartMerge);
 
   const [switcherIdx, setSwitcherIdx] = useState(0);
 
@@ -389,6 +391,7 @@ export function SystemModals() {
                   바탕화면 · 탐색기 · 보안
                 </div>
                 {[
+                  ['Space', '선택한 파일 즉시 훑어보기 (Quick Look)'],
                   ['Ctrl / ⌘ + C, X, V', '파일/폴더 복사, 잘라내기, 붙여넣기'],
                   ['Ctrl / ⌘ + A', '현재 위치 모든 파일 선택'],
                   ['F2 / Delete', '이름 바꾸기 / 휴지통으로 이동'],
@@ -528,69 +531,133 @@ export function SystemModals() {
       )}
 
       {/* 4. Google Drive Sync Conflict Resolution Modal */}
-      {conflict && (
-        <div
-          className="spotlight-backdrop"
-          style={{ alignItems: 'center', paddingTop: 0 }}
-        >
+      {conflict && (() => {
+        const localNodes = useVfsStore.getState().nodes;
+        const localFiles = Object.values(localNodes).filter((n) => n.type === 'file');
+        const localBytes = localFiles.reduce((acc, n) => acc + (n.size || 0), 0);
+        const remoteSizeNum = conflict.remoteSize ? Number(conflict.remoteSize) : 0;
+
+        return (
           <div
-            className="os-popover"
-            style={{
-              width: 'min(470px, calc(100vw - 28px))',
-              padding: 22,
-              display: 'flex',
-              flexDirection: 'column',
-              gap: 14,
-            }}
+            className="spotlight-backdrop"
+            style={{ alignItems: 'center', paddingTop: 0 }}
           >
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
-              <AlertTriangle size={20} color="#fbbf24" />
-              <span style={{ fontSize: 16, fontWeight: 700 }}>
-                Google Drive 동기화 충돌 감지
-              </span>
-            </div>
+            <div
+              className="os-popover"
+              style={{
+                width: 'min(520px, calc(100vw - 28px))',
+                padding: 22,
+                display: 'flex',
+                flexDirection: 'column',
+                gap: 14,
+              }}
+            >
+              <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+                <AlertTriangle size={20} color="#fbbf24" />
+                <span style={{ fontSize: 16, fontWeight: 700 }}>
+                  Google Drive 동기화 충돌 감지
+                </span>
+              </div>
 
-            <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
-              현재 기기에 아직 업로드되지 않은 변경사항이 있는 상태에서, 다른 기기에서 업데이트된
-              클라우드 스냅샷(
-              {new Date(conflict.remoteModifiedTime).toLocaleString('ko-KR')})이 발견되었습니다.
-              데이터 유실을 막기 위해 자동 덮어쓰기를 일시 중지했습니다.
-            </p>
+              <p style={{ margin: 0, fontSize: 12.5, color: 'var(--text-secondary)', lineHeight: 1.6 }}>
+                현재 기기의 미저장 변경사항과 다른 기기의 클라우드 업데이트가 동시에 감지되어 자동
+                덮어쓰기를 멈췄습니다. 덮어쓰기 전 로컬 복구 스냅샷이 IndexedDB에 자동 보관됩니다.
+              </p>
 
-            <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-              <button
-                type="button"
-                className="os-btn os-btn-primary"
-                style={{ height: 38, justifyContent: 'flex-start', padding: '0 14px' }}
-                onClick={() => void resolveConflictBackupThenRemote()}
+              {/* Local vs Remote Comparison Grid */}
+              <div
+                style={{
+                  display: 'grid',
+                  gridTemplateColumns: '1fr 1fr',
+                  gap: 10,
+                }}
               >
-                <Download size={14} />
-                <span>현재 기기 데이터 .ZIP 백업 다운로드 후 클라우드 불러오기 (권장)</span>
-              </button>
+                <div
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: 'var(--surface-panel)',
+                    border: '1px solid var(--border-subtle)',
+                    fontSize: 11.5,
+                    lineHeight: 1.55,
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 4 }}>
+                    현재 기기 (로컬)
+                  </div>
+                  <div>파일 {localFiles.length}개 · {(localBytes / 1024).toFixed(1)} KB</div>
+                  <div style={{ color: 'var(--text-muted)' }}>
+                    마지막 동기화: {lastSyncedAt ? new Date(lastSyncedAt).toLocaleString('ko-KR') : '없음'}
+                  </div>
+                </div>
 
-              <button
-                type="button"
-                className="os-btn"
-                style={{ height: 36, justifyContent: 'flex-start', padding: '0 14px' }}
-                onClick={() => void resolveConflictUseRemote()}
-              >
-                <CloudDownload size={14} />
-                <span>클라우드 버전 사용 (현재 기기의 미저장 변경 취소)</span>
-              </button>
+                <div
+                  style={{
+                    padding: '10px 12px',
+                    borderRadius: 10,
+                    background: 'var(--surface-panel)',
+                    border: '1px solid var(--border-subtle)',
+                    fontSize: 11.5,
+                    lineHeight: 1.55,
+                  }}
+                >
+                  <div style={{ fontWeight: 700, fontSize: 12, marginBottom: 4 }}>
+                    Google Drive (클라우드)
+                  </div>
+                  <div>
+                    스냅샷 {remoteSizeNum > 0 ? `${(remoteSizeNum / 1024).toFixed(1)} KB` : '크기 확인됨'}
+                  </div>
+                  <div style={{ color: 'var(--text-muted)' }}>
+                    수정됨: {new Date(conflict.remoteModifiedTime).toLocaleString('ko-KR')}
+                  </div>
+                </div>
+              </div>
 
-              <button
-                type="button"
-                className="os-btn"
-                style={{ height: 36, justifyContent: 'flex-start', padding: '0 14px' }}
-                onClick={() => void resolveConflictUseLocal()}
-              >
-                <CloudUpload size={14} />
-                <span>현재 기기 버전으로 클라우드 덮어쓰기 (Push)</span>
-              </button>
+              <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
+                <button
+                  type="button"
+                  className="os-btn os-btn-primary"
+                  style={{ height: 38, justifyContent: 'flex-start', padding: '0 14px' }}
+                  onClick={() => void resolveConflictSmartMerge()}
+                >
+                  <Layers size={14} />
+                  <span>양쪽 병합 — 파일별 최신 수정본 유지 후 동기화 (권장)</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="os-btn"
+                  style={{ height: 36, justifyContent: 'flex-start', padding: '0 14px' }}
+                  onClick={() => void resolveConflictBackupThenRemote()}
+                >
+                  <Download size={14} />
+                  <span>로컬 .ZIP 백업 다운로드 후 클라우드 불러오기</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="os-btn"
+                  style={{ height: 36, justifyContent: 'flex-start', padding: '0 14px' }}
+                  onClick={() => void resolveConflictUseRemote()}
+                >
+                  <CloudDownload size={14} />
+                  <span>클라우드 버전 사용 (로컬 자동 스냅샷 저장 후 덮어쓰기)</span>
+                </button>
+
+                <button
+                  type="button"
+                  className="os-btn"
+                  style={{ height: 36, justifyContent: 'flex-start', padding: '0 14px' }}
+                  onClick={() => void resolveConflictUseLocal()}
+                >
+                  <CloudUpload size={14} />
+                  <span>현재 기기 버전으로 클라우드 덮어쓰기 (Push)</span>
+                </button>
+              </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
     </>
   );
 }

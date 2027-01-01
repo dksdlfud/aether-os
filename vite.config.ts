@@ -44,6 +44,16 @@ export default defineConfig(({ command }) => ({
               test: /[\\/]node_modules[\\/]lucide-react[\\/]/,
               priority: 15,
             },
+            {
+              name: 'lazy-three',
+              test: /[\\/]node_modules[\\/]three[\\/]/,
+              priority: 12,
+            },
+            {
+              name: 'lazy-math',
+              test: /[\\/]node_modules[\\/](mathjs|decimal\.js|complex\.js|fraction\.js|typed-function)[\\/]/,
+              priority: 12,
+            },
           ],
         },
       },

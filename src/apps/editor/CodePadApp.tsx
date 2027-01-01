@@ -12,10 +12,34 @@ import {
 import { marked } from 'marked';
 import { useEffect, useMemo, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
-import type { WindowInstance } from '../../os/types';
+import type { VfsNode, WindowInstance } from '../../os/types';
 import { sanitizeMarkdownHtml } from '../../os/utils/sanitizeHtml';
 import { formatBytes, getExtension, isEncryptedNode } from '../../os/vfs/pathUtils';
+
+const isEditableTextNode = (n: VfsNode) =>
+  n.type === 'file' &&
+  !n.path.startsWith('/Trash/') &&
+  !isEncryptedNode(n) &&
+  !n.mimeType.startsWith('image/') &&
+  !n.mimeType.startsWith('audio/') &&
+  !n.mimeType.startsWith('video/') &&
+  n.mimeType !== 'application/pdf' &&
+  !n.name.toLowerCase().endsWith('.hwp') &&
+  !n.name.toLowerCase().endsWith('.hwpx') &&
+  !n.name.toLowerCase().endsWith('.docx') &&
+  !n.name.toLowerCase().endsWith('.xlsx') &&
+  !n.name.toLowerCase().endsWith('.pptx') &&
+  !n.name.toLowerCase().endsWith('.swf') &&
+  !n.name.toLowerCase().endsWith('.excalidraw') &&
+  !n.name.toLowerCase().endsWith('.bnote') &&
+  !n.name.toLowerCase().endsWith('.db') &&
+  !n.name.toLowerCase().endsWith('.sqlite') &&
+  !n.name.toLowerCase().endsWith('.sqlite3') &&
+  !n.name.endsWith('.zip');
+
+const sortByPathKo = (a: VfsNode, b: VfsNode) => a.path.localeCompare(b.path, 'ko');
 
 interface EditorTab {
   path: string;
@@ -45,7 +69,6 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
   const recordFileVersion = useSystemStore((s) => s.recordFileVersion);
   const fileVersionsMap = useSystemStore((s) => s.fileVersions);
 
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const createFile = useVfsStore((s) => s.createFile);
@@ -181,34 +204,7 @@ export function CodePadApp({ win }: { win: WindowInstance }) {
     setJsOutput(logs);
   };
 
-  const editableFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter(
-          (n) =>
-            n.type === 'file' &&
-            !n.path.startsWith('/Trash/') &&
-            !isEncryptedNode(n) &&
-            !n.mimeType.startsWith('image/') &&
-            !n.mimeType.startsWith('audio/') &&
-            !n.mimeType.startsWith('video/') &&
-            n.mimeType !== 'application/pdf' &&
-            !n.name.toLowerCase().endsWith('.hwp') &&
-            !n.name.toLowerCase().endsWith('.hwpx') &&
-            !n.name.toLowerCase().endsWith('.docx') &&
-            !n.name.toLowerCase().endsWith('.xlsx') &&
-            !n.name.toLowerCase().endsWith('.pptx') &&
-            !n.name.toLowerCase().endsWith('.swf') &&
-            !n.name.toLowerCase().endsWith('.excalidraw') &&
-            !n.name.toLowerCase().endsWith('.bnote') &&
-            !n.name.toLowerCase().endsWith('.db') &&
-            !n.name.toLowerCase().endsWith('.sqlite') &&
-            !n.name.toLowerCase().endsWith('.sqlite3') &&
-            !n.name.endsWith('.zip')
-        )
-        .sort((a, b) => a.path.localeCompare(b.path, 'ko')),
-    [nodes]
-  );
+  const editableFiles = useVfsFiles(isEditableTextNode, sortByPathKo);
 
   const renderedMarkdownHtml = useMemo(() => {
     if (!activeTab || !['md', 'markdown'].includes(activeExt)) return '';

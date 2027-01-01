@@ -11,6 +11,7 @@ import {
   ExternalLink,
   FolderOpen,
   HardDrive,
+  History,
   Image as ImageIcon,
   Lock,
   Palette,
@@ -21,7 +22,8 @@ import {
   Upload,
   User,
 } from 'lucide-react';
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useShallow } from 'zustand/react/shallow';
 import {
   FONTS_DIR,
   installFontFileToVfs,
@@ -33,6 +35,13 @@ import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
 import type { AccentName, DockSize, WindowInstance } from '../../os/types';
+import {
+  deleteLocalSnapshot,
+  listLocalSnapshots,
+  saveLocalSnapshot,
+  type SnapshotReason,
+  type VfsSnapshotRecord,
+} from '../../os/vfs/db';
 import { formatBytes } from '../../os/vfs/pathUtils';
 
 const ACCENT_OPTIONS: { id: AccentName; label: string; color: string }[] = [
@@ -48,9 +57,68 @@ type SettingsTab = 'appearance' | 'wallpaper' | 'fonts' | 'security' | 'sync' | 
 const VALID_TABS: SettingsTab[] = ['appearance', 'wallpaper', 'fonts', 'security', 'sync', 'backup'];
 
 export function SettingsApp({ win }: { win?: WindowInstance }) {
-  const sys = useSystemStore();
-  const vfs = useVfsStore();
-  const drive = useDriveSyncStore();
+  const sys = useSystemStore(
+    useShallow((s) => ({
+      theme: s.theme,
+      accent: s.accent,
+      wallpaper: s.wallpaper,
+      dockSize: s.dockSize,
+      glassBlur: s.glassBlur,
+      soundEnabled: s.soundEnabled,
+      username: s.username,
+      lockPasscode: s.lockPasscode,
+      shellMode: s.shellMode,
+      systemFont: s.systemFont,
+      monoFont: s.monoFont,
+      widgets: s.widgets,
+      setTheme: s.setTheme,
+      setAccent: s.setAccent,
+      setWallpaper: s.setWallpaper,
+      setDockSize: s.setDockSize,
+      setGlassBlur: s.setGlassBlur,
+      setSoundEnabled: s.setSoundEnabled,
+      setUsername: s.setUsername,
+      setLockPasscode: s.setLockPasscode,
+      setShellMode: s.setShellMode,
+      setSystemFont: s.setSystemFont,
+      setMonoFont: s.setMonoFont,
+      lockScreen: s.lockScreen,
+      updateWidgets: s.updateWidgets,
+      notify: s.notify,
+    }))
+  );
+  const vfs = useVfsStore(
+    useShallow((s) => ({
+      nodes: s.nodes,
+      fontsVersion: s.fontsVersion,
+      writeFile: s.writeFile,
+      deletePermanently: s.deletePermanently,
+      exportFullBackupZip: s.exportFullBackupZip,
+      importFullBackupZip: s.importFullBackupZip,
+      factoryResetVfs: s.factoryResetVfs,
+      getTotalUsedBytes: s.getTotalUsedBytes,
+      openNode: s.openNode,
+      trashNode: s.trashNode,
+    }))
+  );
+  const drive = useDriveSyncStore(
+    useShallow((s) => ({
+      clientId: s.clientId,
+      autoSync: s.autoSync,
+      lastSyncedAt: s.lastSyncedAt,
+      connectedEmail: s.connectedEmail,
+      accessToken: s.accessToken,
+      status: s.status,
+      errorMessage: s.errorMessage,
+      isDirty: s.isDirty,
+      setClientId: s.setClientId,
+      setAutoSync: s.setAutoSync,
+      connect: s.connect,
+      disconnect: s.disconnect,
+      pushNow: s.pushNow,
+      pullNow: s.pullNow,
+    }))
+  );
   const openApp = useWindowStore((s) => s.openApp);
 
   const initialTab = win?.payload?.initialTab as SettingsTab | undefined;
@@ -78,7 +146,10 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
   const fontInputRef = useRef<HTMLInputElement>(null);
   const backupZipInputRef = useRef<HTMLInputElement>(null);
 
-  const installedFonts = useMemo(() => listInstalledFonts(vfs.nodes), [vfs.nodes]);
+  const installedFonts = useMemo(() => {
+    void vfs.fontsVersion;
+    return listInstalledFonts(useVfsStore.getState().nodes);
+  }, [vfs.fontsVersion]);
 
   const handleInstallFontFiles = async (files: FileList | File[]) => {
     const list = Array.from(files);
@@ -109,10 +180,119 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
     }
   };
 
-  const allNodes = Object.values(vfs.nodes);
-  const fileCount = allNodes.filter((n) => n.type === 'file').length;
-  const folderCount = allNodes.filter((n) => n.type === 'folder').length;
-  const totalBytes = vfs.getTotalUsedBytes();
+  const [snapshots, setSnapshots] = useState<VfsSnapshotRecord[]>([]);
+  const [snapshotBusy, setSnapshotBusy] = useState(false);
+
+  const refreshSnapshots = useCallback(async () => {
+    try {
+      const list = await listLocalSnapshots();
+      setSnapshots(list);
+    } catch {
+      // Ignore IndexedDB edge cases
+    }
+  }, []);
+
+  useEffect(() => {
+    if (tab === 'backup') {
+      void refreshSnapshots();
+    }
+  }, [tab, refreshSnapshots]);
+
+  const handleCreateManualSnapshot = async () => {
+    setSnapshotBusy(true);
+    try {
+      await saveLocalSnapshot(
+        useVfsStore.getState().nodes,
+        `수동 스냅샷 (${new Date().toLocaleTimeString('ko-KR')})`,
+        'manual'
+      );
+      await refreshSnapshots();
+      sys.notify('스냅샷 생성됨', '현재 파일 시스템 상태가 로컬 타임머신에 안전하게 저장되었습니다.', 'success');
+    } finally {
+      setSnapshotBusy(false);
+    }
+  };
+
+  const handleRestoreSnapshot = async (snap: VfsSnapshotRecord) => {
+    setSnapshotBusy(true);
+    try {
+      const curNodes = useVfsStore.getState().nodes;
+      if (Object.values(curNodes).some((n) => n.type === 'file')) {
+        await saveLocalSnapshot(curNodes, '스냅샷 복원 직전 자동 백업', 'manual').catch(() => {});
+      }
+      await useVfsStore.getState().replaceAllNodes(snap.nodes);
+      await refreshSnapshots();
+      sys.notify('스냅샷 복원 완료', `'${snap.label}' 시점으로 파일 시스템을 복구했습니다.`, 'success');
+    } finally {
+      setSnapshotBusy(false);
+    }
+  };
+
+  const handleDeleteSnapshot = async (id: string) => {
+    await deleteLocalSnapshot(id);
+    await refreshSnapshots();
+  };
+
+  const { fileCount, folderCount, totalBytes, storageBuckets, largestFiles } = useMemo(() => {
+    const list = Object.values(vfs.nodes);
+    let files = 0;
+    let folders = 0;
+    let bytes = 0;
+    const bucketDefs = [
+      { prefix: '/Documents', label: '문서', color: '#0a84ff', bytes: 0, count: 0 },
+      { prefix: '/Pictures', label: '사진', color: '#30d158', bytes: 0, count: 0 },
+      { prefix: '/Fonts', label: '서체', color: '#bf5af2', bytes: 0, count: 0 },
+      { prefix: '/Desktop', label: '바탕화면', color: '#ff9f0a', bytes: 0, count: 0 },
+      { prefix: '/Music', label: '음악', color: '#ff375f', bytes: 0, count: 0 },
+      { prefix: '/Downloads', label: '다운로드', color: '#64d2ff', bytes: 0, count: 0 },
+      { prefix: '/Trash', label: '휴지통', color: '#8e8e93', bytes: 0, count: 0 },
+      { prefix: '__other__', label: '기타', color: '#5e5ce6', bytes: 0, count: 0 },
+    ];
+    const fileList: typeof list = [];
+
+    for (const n of list) {
+      if (n.type === 'folder') {
+        folders++;
+      } else {
+        files++;
+        const sz = n.size || 0;
+        bytes += sz;
+        fileList.push(n);
+        const matched = bucketDefs.find(
+          (b) => b.prefix !== '__other__' && (n.path === b.prefix || n.path.startsWith(`${b.prefix}/`))
+        );
+        const target = matched ?? bucketDefs[bucketDefs.length - 1];
+        target.bytes += sz;
+        target.count += 1;
+      }
+    }
+
+    fileList.sort((a, b) => (b.size || 0) - (a.size || 0));
+
+    return {
+      fileCount: files,
+      folderCount: folders,
+      totalBytes: bytes,
+      storageBuckets: bucketDefs.filter((b) => b.bytes > 0 || b.count > 0),
+      largestFiles: fileList.slice(0, 5),
+    };
+  }, [vfs.nodes]);
+
+  const snapshotReasonBadge = (reason: SnapshotReason) => {
+    switch (reason) {
+      case 'pre-sync-pull':
+        return 'Drive 수신 전';
+      case 'pre-merge':
+        return '충돌 병합 전';
+      case 'pre-zip-import':
+        return 'ZIP 복원 전';
+      case 'pre-reset':
+        return '초기화 전';
+      default:
+        return '수동 저장';
+    }
+  };
+
   const currentOrigin = typeof window !== 'undefined' ? window.location.origin : 'https://dksdlfud.github.io';
 
   return (
@@ -1035,38 +1215,295 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
         {tab === 'backup' && (
           <>
             <div>
-              <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>IndexedDB 가상 파일 시스템 & ZIP 백업</h3>
+              <h3 style={{ margin: '0 0 6px', fontSize: 16 }}>저장소 대시보드 & 스냅샷 백업</h3>
               <p style={{ margin: '0 0 16px', fontSize: 12.5, color: 'var(--text-secondary)' }}>
-                별도 서버 없이 모든 데이터는 브라우저 내부에 안전하게 보관됩니다. 언제든 전체 파일 시스템을{' '}
-                <code>.zip</code> 파일 하나로 내보내거나 다른 기기에서 복원할 수 있습니다.
+                모든 데이터는 브라우저 IndexedDB에 보관됩니다. 폴더별 사용량 점검, 로컬 복구
+                스냅샷(타임머신), 그리고 전체 <code>.zip</code> 백업/복원을 한곳에서 관리합니다.
               </p>
 
+              {/* Top Summary Counters */}
               <div
                 style={{
                   padding: 16,
                   borderRadius: 12,
                   background: 'var(--surface-panel)',
                   border: '1px solid var(--border-subtle)',
-                  display: 'grid',
-                  gridTemplateColumns: 'repeat(3, 1fr)',
-                  gap: 12,
-                  marginBottom: 18,
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 14,
+                  marginBottom: 16,
                 }}
               >
-                <div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>총 사용 용량</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
-                    {formatBytes(totalBytes)}
+                <div
+                  style={{
+                    display: 'grid',
+                    gridTemplateColumns: 'repeat(3, 1fr)',
+                    gap: 12,
+                  }}
+                >
+                  <div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>총 사용 용량</div>
+                    <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>
+                      {formatBytes(totalBytes)}
+                    </div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>파일 수</div>
+                    <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>{fileCount}개</div>
+                  </div>
+                  <div>
+                    <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>폴더 수</div>
+                    <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>{folderCount}개</div>
                   </div>
                 </div>
+
+                {/* macOS-style Segmented Storage Bar */}
                 <div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>파일 수</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>{fileCount}개</div>
+                  <div
+                    style={{
+                      height: 12,
+                      borderRadius: 999,
+                      overflow: 'hidden',
+                      display: 'flex',
+                      gap: 1,
+                      background: 'var(--surface-input)',
+                      border: '1px solid var(--border-subtle)',
+                    }}
+                  >
+                    {storageBuckets.length === 0 ? (
+                      <div style={{ flex: 1, background: 'transparent' }} />
+                    ) : (
+                      storageBuckets.map((b) => {
+                        const pct = totalBytes > 0 ? Math.max(2, (b.bytes / totalBytes) * 100) : 0;
+                        return (
+                          <div
+                            key={b.prefix}
+                            title={`${b.label}: ${formatBytes(b.bytes)} (${b.count}개)`}
+                            style={{
+                              width: `${pct}%`,
+                              background: b.color,
+                              transition: 'width 240ms ease',
+                            }}
+                          />
+                        );
+                      })
+                    )}
+                  </div>
+
+                  {storageBuckets.length > 0 && (
+                    <div
+                      style={{
+                        display: 'flex',
+                        flexWrap: 'wrap',
+                        gap: '6px 14px',
+                        marginTop: 10,
+                        fontSize: 11.5,
+                        color: 'var(--text-secondary)',
+                      }}
+                    >
+                      {storageBuckets.map((b) => (
+                        <span key={b.prefix} style={{ display: 'inline-flex', alignItems: 'center', gap: 5 }}>
+                          <span
+                            style={{
+                              width: 8,
+                              height: 8,
+                              borderRadius: '50%',
+                              background: b.color,
+                              display: 'inline-block',
+                            }}
+                          />
+                          <span>
+                            {b.label} <strong style={{ color: 'var(--text-primary)' }}>{formatBytes(b.bytes)}</strong> ({b.count})
+                          </span>
+                        </span>
+                      ))}
+                    </div>
+                  )}
                 </div>
-                <div>
-                  <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>폴더 수</div>
-                  <div style={{ fontSize: 18, fontWeight: 700, marginTop: 4 }}>{folderCount}개</div>
+
+                {/* Largest Files Top 5 */}
+                {largestFiles.length > 0 && (
+                  <div
+                    style={{
+                      borderTop: '1px solid var(--border-subtle)',
+                      paddingTop: 12,
+                      display: 'flex',
+                      flexDirection: 'column',
+                      gap: 6,
+                    }}
+                  >
+                    <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)' }}>
+                      용량이 큰 파일 TOP {largestFiles.length}
+                    </div>
+                    {largestFiles.map((f) => (
+                      <div
+                        key={f.path}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          fontSize: 12,
+                          padding: '4px 8px',
+                          borderRadius: 7,
+                          background: 'var(--surface-input)',
+                        }}
+                      >
+                        <span
+                          style={{
+                            overflow: 'hidden',
+                            textOverflow: 'ellipsis',
+                            whiteSpace: 'nowrap',
+                            flex: 1,
+                          }}
+                          title={f.path}
+                        >
+                          {f.path}
+                        </span>
+                        <span style={{ fontFamily: 'var(--font-mono)', fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                          {formatBytes(f.size)}
+                        </span>
+                        <button
+                          type="button"
+                          className="os-btn"
+                          style={{ height: 22, fontSize: 11, padding: '0 7px' }}
+                          onClick={() => vfs.openNode(f)}
+                        >
+                          열기
+                        </button>
+                        {!f.path.startsWith('/Trash/') && (
+                          <button
+                            type="button"
+                            className="os-btn"
+                            style={{ height: 22, fontSize: 11, padding: '0 7px' }}
+                            onClick={() => void vfs.trashNode(f.path)}
+                            title="휴지통으로 이동"
+                          >
+                            <Trash2 size={11} />
+                          </button>
+                        )}
+                      </div>
+                    ))}
+                  </div>
+                )}
+              </div>
+
+              {/* Local Recovery Snapshots (Time Machine) */}
+              <div
+                style={{
+                  padding: 16,
+                  borderRadius: 12,
+                  background: 'var(--surface-panel)',
+                  border: '1px solid var(--border-subtle)',
+                  display: 'flex',
+                  flexDirection: 'column',
+                  gap: 10,
+                  marginBottom: 16,
+                }}
+              >
+                <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
+                  <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    <History size={16} color="var(--accent)" />
+                    <div>
+                      <div style={{ fontSize: 13.5, fontWeight: 700 }}>
+                        로컬 복구 스냅샷 (자동 타임머신 · 최대 10개)
+                      </div>
+                      <div style={{ fontSize: 11.5, color: 'var(--text-secondary)' }}>
+                        Google Drive 덮어쓰기, ZIP 복원, 초기화 직전 자동 저장되며 1클릭으로 되돌릴 수 있습니다.
+                      </div>
+                    </div>
+                  </div>
+                  <button
+                    type="button"
+                    id="btn-create-snapshot"
+                    className="os-btn os-btn-primary"
+                    style={{ height: 30, fontSize: 12, flexShrink: 0 }}
+                    disabled={snapshotBusy}
+                    onClick={() => void handleCreateManualSnapshot()}
+                  >
+                    <History size={13} />
+                    <span>지금 스냅샷 저장</span>
+                  </button>
                 </div>
+
+                {snapshots.length === 0 ? (
+                  <div style={{ fontSize: 12, color: 'var(--text-muted)', padding: '6px 2px' }}>
+                    아직 저장된 복구 스냅샷이 없습니다. [지금 스냅샷 저장]을 눌러 현재 시점을 보관해 보세요.
+                  </div>
+                ) : (
+                  <div style={{ display: 'flex', flexDirection: 'column', gap: 6, maxHeight: 220, overflowY: 'auto' }}>
+                    {snapshots.map((snap) => (
+                      <div
+                        key={snap.id}
+                        style={{
+                          display: 'flex',
+                          alignItems: 'center',
+                          justifyContent: 'space-between',
+                          gap: 8,
+                          padding: '8px 10px',
+                          borderRadius: 9,
+                          background: 'var(--surface-input)',
+                          border: '1px solid var(--border-subtle)',
+                        }}
+                      >
+                        <div style={{ minWidth: 0, flex: 1 }}>
+                          <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
+                            <span
+                              style={{
+                                fontSize: 10.5,
+                                fontWeight: 700,
+                                padding: '1px 6px',
+                                borderRadius: 5,
+                                background: 'var(--accent-soft)',
+                                color: 'var(--accent)',
+                              }}
+                            >
+                              {snapshotReasonBadge(snap.reason)}
+                            </span>
+                            <span
+                              style={{
+                                fontSize: 12.5,
+                                fontWeight: 600,
+                                overflow: 'hidden',
+                                textOverflow: 'ellipsis',
+                                whiteSpace: 'nowrap',
+                              }}
+                            >
+                              {snap.label}
+                            </span>
+                          </div>
+                          <div style={{ fontSize: 11, color: 'var(--text-muted)', marginTop: 2 }}>
+                            {new Date(snap.createdAt).toLocaleString('ko-KR')} · 파일 {snap.fileCount}개 ·{' '}
+                            {formatBytes(snap.totalBytes)}
+                          </div>
+                        </div>
+
+                        <div style={{ display: 'flex', gap: 6, flexShrink: 0 }}>
+                          <button
+                            type="button"
+                            className="os-btn"
+                            style={{ height: 26, fontSize: 11.5 }}
+                            disabled={snapshotBusy}
+                            onClick={() => void handleRestoreSnapshot(snap)}
+                          >
+                            <RotateCcw size={11.5} />
+                            <span>복원</span>
+                          </button>
+                          <button
+                            type="button"
+                            className="os-btn os-btn-danger"
+                            style={{ height: 26, padding: '0 8px' }}
+                            disabled={snapshotBusy}
+                            onClick={() => void handleDeleteSnapshot(snap.id)}
+                            title="스냅샷 삭제"
+                          >
+                            <Trash2 size={11.5} />
+                          </button>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
               </div>
 
               <div style={{ display: 'flex', flexWrap: 'wrap', gap: 10 }}>
@@ -1126,13 +1563,14 @@ export function SettingsApp({ win }: { win?: WindowInstance }) {
               ) : (
                 <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                   <span style={{ fontSize: 12.5, color: '#fb7185' }}>
-                    정말 모든 파일을 초기 상태로 되돌릴까요?
+                    정말 모든 파일을 초기 상태로 되돌릴까요? (직전 상태는 스냅샷에 자동 보관됩니다)
                   </span>
                   <button
                     type="button"
                     className="os-btn os-btn-danger"
                     onClick={async () => {
                       await vfs.factoryResetVfs();
+                      await refreshSnapshots();
                       setConfirmReset(false);
                     }}
                   >

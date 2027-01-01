@@ -10,9 +10,11 @@ import {
   Save,
   Upload,
 } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
+import type { VfsNode } from '../../os/types';
 import {
   formatBytes,
   getExtension,
@@ -22,6 +24,9 @@ import {
 import { dataUrlToUint8, downloadBytes, uint8ToDataUrl } from '../office/officeUtils';
 
 const CORE_BASE_URL = 'https://cdn.jsdelivr.net/npm/@ffmpeg/core@0.12.10/dist/esm';
+
+const isActiveAudioVideo = (n: VfsNode) =>
+  n.type === 'file' && !n.path.startsWith('/Trash/') && !isEncryptedNode(n) && isAudioOrVideoNode(n);
 
 type ConvertPreset = 'gif' | 'mp3' | 'trim' | 'mp4' | 'webm' | 'wav';
 
@@ -34,7 +39,6 @@ interface OutputResult {
 
 export default function MediaConverterApp() {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -59,13 +63,7 @@ export default function MediaConverterApp() {
   const [logs, setLogs] = useState<string[]>([]);
   const [output, setOutput] = useState<OutputResult | null>(null);
 
-  const mediaVfsFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => n.type === 'file' && !n.path.startsWith('/Trash/') && !isEncryptedNode(n) && isAudioOrVideoNode(n))
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const mediaVfsFiles = useVfsFiles(isActiveAudioVideo);
 
   const appendLog = useCallback((line: string) => {
     setLogs((prev) => [...prev.slice(-80), line]);

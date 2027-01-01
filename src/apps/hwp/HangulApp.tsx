@@ -20,8 +20,9 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
 import type { WindowInstance } from '../../os/types';
@@ -105,7 +106,6 @@ function mimeForFormat(fmt: SaveFormat): string {
 
 export function HangulApp({ win }: { win: WindowInstance }) {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -146,16 +146,10 @@ export function HangulApp({ win }: { win: WindowInstance }) {
   const [newFieldName, setNewFieldName] = useState('');
   const [newFieldGuide, setNewFieldGuide] = useState('');
 
-  const hwpVfsFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => {
-          if (n.type !== 'file' || n.path.startsWith('/Trash/') || isEncryptedNode(n)) return false;
-          return isHwpNode(n) || getExtension(n.name) === 'pdf' || n.mimeType === 'application/pdf';
-        })
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const hwpVfsFiles = useVfsFiles((n) => {
+    if (n.type !== 'file' || n.path.startsWith('/Trash/') || isEncryptedNode(n)) return false;
+    return isHwpNode(n) || getExtension(n.name) === 'pdf' || n.mimeType === 'application/pdf';
+  });
 
   const refreshFields = useCallback(async () => {
     const editor = editorRef.current;

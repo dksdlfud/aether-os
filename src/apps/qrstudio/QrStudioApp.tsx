@@ -13,6 +13,7 @@ import {
 import QRCode from 'qrcode';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { isImageNode } from '../../os/vfs/pathUtils';
 
@@ -30,7 +31,6 @@ function parseWifiPayload(raw: string): { ssid: string; password: string; securi
 
 export default function QrStudioApp() {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
 
@@ -66,13 +66,7 @@ export default function QrStudioApp() {
   const [decodeImageUrl, setDecodeImageUrl] = useState<string | null>(null);
   const [copiedDecode, setCopiedDecode] = useState(false);
 
-  const vfsImages = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => !n.path.startsWith('/Trash/') && isImageNode(n))
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const vfsImages = useVfsFiles((n) => !n.path.startsWith('/Trash/') && isImageNode(n));
 
   const encodedPayload = useMemo(() => {
     if (tplType === 'wifi') {

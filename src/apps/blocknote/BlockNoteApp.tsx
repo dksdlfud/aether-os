@@ -15,9 +15,10 @@ import {
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { listInstalledFonts } from '../../os/fonts/fontManager';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
-import type { WindowInstance } from '../../os/types';
+import type { VfsNode, WindowInstance } from '../../os/types';
 import {
   formatBytes,
   getBaseName,
@@ -28,6 +29,12 @@ import {
 import { downloadBytes } from '../office/officeUtils';
 
 const BNOTE_MIME = 'application/vnd.aether.blocknote+json';
+
+const isBnoteFile = (n: VfsNode) =>
+  n.type === 'file' &&
+  !n.path.startsWith('/Trash/') &&
+  !isEncryptedNode(n) &&
+  getExtension(n.name) === 'bnote';
 
 const DEFAULT_BLOCKS: PartialBlock[] = [
   {
@@ -44,7 +51,7 @@ const DEFAULT_BLOCKS: PartialBlock[] = [
 export default function BlockNoteApp({ win }: { win: WindowInstance }) {
   const theme = useSystemStore((s) => s.theme);
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
+  const fontsVersion = useVfsStore((s) => s.fontsVersion);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -65,21 +72,12 @@ export default function BlockNoteApp({ win }: { win: WindowInstance }) {
   const [saveAsName, setSaveAsName] = useState('새 페이지');
   const [docFont, setDocFont] = useState('');
 
-  const installedFonts = useMemo(() => listInstalledFonts(nodes), [nodes]);
+  const installedFonts = useMemo(() => {
+    void fontsVersion;
+    return listInstalledFonts(useVfsStore.getState().nodes);
+  }, [fontsVersion]);
 
-  const noteFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter(
-          (n) =>
-            n.type === 'file' &&
-            !n.path.startsWith('/Trash/') &&
-            !isEncryptedNode(n) &&
-            getExtension(n.name) === 'bnote'
-        )
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const noteFiles = useVfsFiles(isBnoteFile);
 
   const loadBlocks = useCallback(
     (raw: string, name: string, path: string | null) => {

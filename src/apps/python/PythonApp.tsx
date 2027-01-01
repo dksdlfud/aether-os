@@ -19,8 +19,9 @@ import {
   X,
 } from 'lucide-react';
 import { marked } from 'marked';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
 import type { WindowInstance } from '../../os/types';
@@ -241,7 +242,6 @@ function parseIpynb(raw: string): NotebookCell[] {
 
 export default function PythonApp({ win }: { win: WindowInstance }) {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -265,18 +265,12 @@ export default function PythonApp({ win }: { win: WindowInstance }) {
   const loadedPathRef = useRef<string | null | undefined>(undefined);
   const execCounterRef = useRef(0);
 
-  const notebookFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter(
-          (n) =>
-            n.type === 'file' &&
-            !n.path.startsWith('/Trash/') &&
-            !isEncryptedNode(n) &&
-            ['ipynb', 'py'].includes(getExtension(n.name))
-        )
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
+  const notebookFiles = useVfsFiles(
+    (n) =>
+      n.type === 'file' &&
+      !n.path.startsWith('/Trash/') &&
+      !isEncryptedNode(n) &&
+      ['ipynb', 'py'].includes(getExtension(n.name))
   );
 
   const loadFromVfs = useCallback(

@@ -20,6 +20,10 @@ import { useVfsStore } from './os/store/useVfsStore';
 import { useWindowStore } from './os/store/useWindowStore';
 import type { WindowInstance } from './os/types';
 
+const QuickLookModal = lazy(() =>
+  import('./components/shell/QuickLookModal').then((m) => ({ default: m.QuickLookModal }))
+);
+
 // Lazy-load all built-in apps so initial desktop boot stays fast and lightweight
 const FilesApp = lazy(() => import('./apps/files/FilesApp').then((m) => ({ default: m.FilesApp })));
 const HangulApp = lazy(() => import('./apps/hwp/HangulApp').then((m) => ({ default: m.HangulApp })));
@@ -289,6 +293,7 @@ export function App() {
   const shellMode = useSystemStore((s) => s.shellMode);
   const systemFont = useSystemStore((s) => s.systemFont);
   const monoFont = useSystemStore((s) => s.monoFont);
+  const quickLookPath = useSystemStore((s) => s.quickLookPath);
 
   const isReady = useVfsStore((s) => s.isReady);
   const fontsVersion = useVfsStore((s) => s.fontsVersion);
@@ -376,6 +381,11 @@ export function App() {
       )}
 
       <SpotlightModal />
+      {quickLookPath && (
+        <Suspense fallback={null}>
+          <QuickLookModal />
+        </Suspense>
+      )}
       <SystemModals />
       <ContextMenuOverlay />
       <ToastOverlay />

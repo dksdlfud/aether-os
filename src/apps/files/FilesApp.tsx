@@ -168,7 +168,10 @@ export function FilesApp({ win }: { win: WindowInstance }) {
       onKeyDown={(e) => {
         if ((e.target as HTMLElement).tagName === 'INPUT') return;
         const mod = e.metaKey || e.ctrlKey;
-        if (mod && e.key.toLowerCase() === 'c' && selectedPath) {
+        if (e.code === 'Space' && !mod && !e.altKey && selectedPath) {
+          e.preventDefault();
+          useSystemStore.getState().openQuickLook(selectedPath);
+        } else if (mod && e.key.toLowerCase() === 'c' && selectedPath) {
           e.preventDefault();
           setClipboard('copy', [selectedPath]);
           notify('복사됨', '선택한 항목이 클립보드에 복사되었습니다.', 'info');
@@ -545,6 +548,11 @@ export function FilesApp({ win }: { win: WindowInstance }) {
                                 id: 'open',
                                 label: isEncryptedNode(item) ? '복호화 잠금 해제...' : '열기',
                                 onClick: () => handleActivateItem(item),
+                              },
+                              {
+                                id: 'quicklook',
+                                label: '훑어보기 (Space)',
+                                onClick: () => useSystemStore.getState().openQuickLook(item.path),
                               },
                               ...(item.type === 'file' &&
                               !isEncryptedNode(item) &&

@@ -8,27 +8,23 @@ import {
   ZoomIn,
   ZoomOut,
 } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
-import type { WindowInstance } from '../../os/types';
+import type { VfsNode, WindowInstance } from '../../os/types';
 import { formatBytes, isAudioOrVideoNode, isImageNode } from '../../os/vfs/pathUtils';
 
+const isMediaNode = (n: VfsNode) =>
+  !n.path.startsWith('/Trash/') && (isImageNode(n) || isAudioOrVideoNode(n));
+const sortByNameKo = (a: VfsNode, b: VfsNode) => a.name.localeCompare(b.name, 'ko');
+
 export function MediaApp({ win }: { win: WindowInstance }) {
-  const nodes = useVfsStore((s) => s.nodes);
+  const getNode = useVfsStore((s) => s.getNode);
   const setWallpaper = useSystemStore((s) => s.setWallpaper);
   const notify = useSystemStore((s) => s.notify);
 
-  const mediaNodes = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter(
-          (n) =>
-            !n.path.startsWith('/Trash/') && (isImageNode(n) || isAudioOrVideoNode(n))
-        )
-        .sort((a, b) => a.name.localeCompare(b.name, 'ko')),
-    [nodes]
-  );
+  const mediaNodes = useVfsFiles(isMediaNode, sortByNameKo);
 
   const [activePath, setActivePath] = useState<string | null>(
     win.payload?.filePath ?? mediaNodes[0]?.path ?? null
@@ -44,7 +40,9 @@ export function MediaApp({ win }: { win: WindowInstance }) {
     }
   }, [win.payload?.filePath]);
 
-  const currentNode = activePath ? nodes[activePath] : mediaNodes[0];
+  const currentNode = activePath
+    ? (mediaNodes.find((m) => m.path === activePath) ?? getNode(activePath))
+    : mediaNodes[0];
   const currentIdx = currentNode
     ? mediaNodes.findIndex((m) => m.path === currentNode.path)
     : -1;

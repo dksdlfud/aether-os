@@ -40,7 +40,7 @@ const EVENT_COLORS = [
 export default function CalendarApp() {
   const theme = useSystemStore((s) => s.theme);
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
+  const calendarNode = useVfsStore((s) => s.nodes[CALENDAR_VFS_PATH]);
   const writeFile = useVfsStore((s) => s.writeFile);
 
   const [events, setEvents] = useState<CalendarEventItem[]>([]);
@@ -57,10 +57,9 @@ export default function CalendarApp() {
 
   // Load from VFS (including after Google Drive sync)
   useEffect(() => {
-    const node = nodes[CALENDAR_VFS_PATH];
-    if (node?.content) {
+    if (calendarNode?.content) {
       try {
-        const parsed = JSON.parse(node.content) as CalendarEventItem[];
+        const parsed = JSON.parse(calendarNode.content) as CalendarEventItem[];
         if (Array.isArray(parsed)) {
           setEvents(parsed);
           hydratedRef.current = true;
@@ -71,7 +70,7 @@ export default function CalendarApp() {
       }
     }
     hydratedRef.current = true;
-  }, [nodes]);
+  }, [calendarNode]);
 
   const persistEvents = useCallback(
     async (next: CalendarEventItem[]) => {

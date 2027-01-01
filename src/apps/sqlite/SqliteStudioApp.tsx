@@ -12,13 +12,14 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import React, { useCallback, useEffect, useRef, useState } from 'react';
 import initSqlJs, { type Database as SqlJsDatabase, type QueryExecResult, type SqlJsStatic } from 'sql.js';
 import sqlWasmUrl from 'sql.js/dist/sql-wasm.wasm?url';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
-import type { WindowInstance } from '../../os/types';
+import type { VfsNode, WindowInstance } from '../../os/types';
 import {
   formatBytes,
   getBaseName,
@@ -29,6 +30,12 @@ import {
 import { dataUrlToUint8, downloadBytes, uint8ToDataUrl } from '../office/officeUtils';
 
 const SQLITE_MIME = 'application/x-sqlite3';
+
+const isSqliteFile = (n: VfsNode) => {
+  if (n.type !== 'file' || n.path.startsWith('/Trash/') || isEncryptedNode(n)) return false;
+  const ext = getExtension(n.name);
+  return ext === 'sqlite' || ext === 'db' || ext === 'sqlite3';
+};
 
 const SAMPLE_SQL = `CREATE TABLE projects (
   id INTEGER PRIMARY KEY AUTOINCREMENT,
@@ -47,7 +54,6 @@ INSERT INTO projects (name, status, stars) VALUES
 
 export default function SqliteStudioApp({ win }: { win: WindowInstance }) {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -75,17 +81,7 @@ export default function SqliteStudioApp({ win }: { win: WindowInstance }) {
   const [saveAsDir, setSaveAsDir] = useState<'/Documents' | '/Desktop'>('/Documents');
   const [saveAsName, setSaveAsName] = useState('database');
 
-  const sqliteFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => {
-          if (n.type !== 'file' || n.path.startsWith('/Trash/') || isEncryptedNode(n)) return false;
-          const ext = getExtension(n.name);
-          return ext === 'sqlite' || ext === 'db' || ext === 'sqlite3';
-        })
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const sqliteFiles = useVfsFiles(isSqliteFile);
 
   const refreshTables = useCallback(() => {
     const db = dbRef.current;

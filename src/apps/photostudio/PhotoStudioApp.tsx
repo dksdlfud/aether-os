@@ -7,16 +7,19 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useCallback, useMemo, useRef, useState } from 'react';
+import { useCallback, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
+import type { VfsNode } from '../../os/types';
 import { formatBytes, isImageNode } from '../../os/vfs/pathUtils';
 
 const MINIPAINT_URL = 'https://viliusle.github.io/miniPaint/';
+const isActiveImage = (n: VfsNode) =>
+  n.type === 'file' && !n.path.startsWith('/Trash/') && isImageNode(n);
 
 export default function PhotoStudioApp() {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
 
@@ -24,13 +27,7 @@ export default function PhotoStudioApp() {
   const [reloadNonce, setReloadNonce] = useState(0);
   const [showGallery, setShowGallery] = useState(false);
 
-  const imageFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => n.type === 'file' && !n.path.startsWith('/Trash/') && isImageNode(n))
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const imageFiles = useVfsFiles(isActiveImage);
 
   const handleImportToVfs = useCallback(
     async (file: File) => {

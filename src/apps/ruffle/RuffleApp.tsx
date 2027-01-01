@@ -6,15 +6,22 @@ import {
   Upload,
   X,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
-import type { WindowInstance } from '../../os/types';
+import type { VfsNode, WindowInstance } from '../../os/types';
 import { formatBytes, getExtension, isEncryptedNode } from '../../os/vfs/pathUtils';
 import { dataUrlToUint8, uint8ToDataUrl } from '../office/officeUtils';
 
 const RUFFLE_SCRIPT_URL = 'https://unpkg.com/@ruffle-rs/ruffle';
+
+const isSwfFile = (n: VfsNode) =>
+  n.type === 'file' &&
+  !n.path.startsWith('/Trash/') &&
+  !isEncryptedNode(n) &&
+  getExtension(n.name) === 'swf';
 
 interface RufflePlayerElement extends HTMLElement {
   load: (options: string | { data: Uint8Array; swfFileName?: string }) => Promise<void>;
@@ -47,7 +54,6 @@ function loadRuffleScript(): Promise<void> {
 
 export default function RuffleApp({ win }: { win: WindowInstance }) {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -63,19 +69,7 @@ export default function RuffleApp({ win }: { win: WindowInstance }) {
   const [activeFile, setActiveFile] = useState<string | null>(null);
   const [showDrawer, setShowDrawer] = useState(false);
 
-  const swfFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter(
-          (n) =>
-            n.type === 'file' &&
-            !n.path.startsWith('/Trash/') &&
-            !isEncryptedNode(n) &&
-            getExtension(n.name) === 'swf'
-        )
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const swfFiles = useVfsFiles(isSwfFile);
 
   useEffect(() => {
     let cancelled = false;

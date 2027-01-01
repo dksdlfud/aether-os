@@ -11,7 +11,6 @@ interface TermLine {
 }
 
 export function TerminalApp({ win }: { win: WindowInstance }) {
-  const vfs = useVfsStore();
   const username = useSystemStore((s) => s.username);
 
   const [cwd, setCwd] = useState<string>(
@@ -57,7 +56,7 @@ export function TerminalApp({ win }: { win: WindowInstance }) {
   };
 
   const buildTreeString = (dirPath: string, prefix = ''): string[] => {
-    const items = vfs.listChildren(dirPath);
+    const items = useVfsStore.getState().listChildren(dirPath);
     const out: string[] = [];
     items.forEach((item, idx) => {
       const isLast = idx === items.length - 1;
@@ -72,6 +71,7 @@ export function TerminalApp({ win }: { win: WindowInstance }) {
   };
 
   const executeCommand = async (rawLine: string) => {
+    const vfs = useVfsStore.getState();
     const trimmed = rawLine.trim();
     appendLines([{ kind: 'cmd', text: `aether:${cwd}$ ${rawLine}` }]);
     if (!trimmed) return;
@@ -462,7 +462,8 @@ export function TerminalApp({ win }: { win: WindowInstance }) {
       const parts = input.split(/\s+/);
       const lastToken = parts[parts.length - 1] ?? '';
       if (!lastToken) return;
-      const candidates = vfs
+      const candidates = useVfsStore
+        .getState()
         .listChildren(cwd)
         .filter((n) => n.name.toLowerCase().startsWith(lastToken.toLowerCase()));
       if (candidates.length === 1) {

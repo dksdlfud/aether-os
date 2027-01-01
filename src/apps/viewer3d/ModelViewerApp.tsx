@@ -9,16 +9,17 @@ import {
   Sun,
   Upload,
 } from 'lucide-react';
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { OBJLoader } from 'three/examples/jsm/loaders/OBJLoader.js';
 import { STLLoader } from 'three/examples/jsm/loaders/STLLoader.js';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
-import type { WindowInstance } from '../../os/types';
+import type { VfsNode, WindowInstance } from '../../os/types';
 import { formatBytes, getExtension, is3dModelNode } from '../../os/vfs/pathUtils';
 
 type LightingPreset = 'studio' | 'sunset' | 'neon' | 'clay';
@@ -186,9 +187,10 @@ function computeModelStats(obj: THREE.Object3D, name: string): ModelStats {
   };
 }
 
+const isActive3dModel = (n: VfsNode) => !n.path.startsWith('/Trash/') && is3dModelNode(n);
+
 export default function ModelViewerApp({ win }: { win: WindowInstance }) {
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -244,13 +246,7 @@ export default function ModelViewerApp({ win }: { win: WindowInstance }) {
     }
   }, [win.isMinimized]);
 
-  const vfsModels = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter((n) => !n.path.startsWith('/Trash/') && is3dModelNode(n))
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const vfsModels = useVfsFiles(isActive3dModel);
 
   const fitCameraToObject = useCallback((obj: THREE.Object3D) => {
     const camera = cameraRef.current;

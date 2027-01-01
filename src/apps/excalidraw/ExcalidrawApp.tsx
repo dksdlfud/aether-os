@@ -19,9 +19,10 @@ import {
 } from 'lucide-react';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useSystemStore } from '../../os/store/useSystemStore';
+import { useVfsFiles } from '../../os/store/useVfsSelectors';
 import { useVfsStore } from '../../os/store/useVfsStore';
 import { useWindowStore } from '../../os/store/useWindowStore';
-import type { WindowInstance } from '../../os/types';
+import type { VfsNode, WindowInstance } from '../../os/types';
 import {
   formatBytes,
   getBaseName,
@@ -33,10 +34,15 @@ import { downloadBytes, uint8ToDataUrl } from '../office/officeUtils';
 
 const EXCALIDRAW_MIME = 'application/vnd.excalidraw+json';
 
+const isExcalidrawFile = (n: VfsNode) =>
+  n.type === 'file' &&
+  !n.path.startsWith('/Trash/') &&
+  !isEncryptedNode(n) &&
+  getExtension(n.name) === 'excalidraw';
+
 export default function ExcalidrawApp({ win }: { win: WindowInstance }) {
   const theme = useSystemStore((s) => s.theme);
   const notify = useSystemStore((s) => s.notify);
-  const nodes = useVfsStore((s) => s.nodes);
   const getNode = useVfsStore((s) => s.getNode);
   const writeFile = useVfsStore((s) => s.writeFile);
   const getUniquePath = useVfsStore((s) => s.getUniquePath);
@@ -56,19 +62,7 @@ export default function ExcalidrawApp({ win }: { win: WindowInstance }) {
   const [sceneKey, setSceneKey] = useState(0);
   const [initialData, setInitialData] = useState<Record<string, unknown> | null>(null);
 
-  const excalidrawFiles = useMemo(
-    () =>
-      Object.values(nodes)
-        .filter(
-          (n) =>
-            n.type === 'file' &&
-            !n.path.startsWith('/Trash/') &&
-            !isEncryptedNode(n) &&
-            getExtension(n.name) === 'excalidraw'
-        )
-        .sort((a, b) => b.updatedAt - a.updatedAt),
-    [nodes]
-  );
+  const excalidrawFiles = useVfsFiles(isExcalidrawFile);
 
   const loadJsonScene = useCallback(
     (rawJson: string, name: string, path: string | null) => {
