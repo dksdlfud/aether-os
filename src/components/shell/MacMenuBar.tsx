@@ -1,19 +1,25 @@
 import {
   Bell,
+  BookmarkPlus,
+  Check,
   Cloud,
   CloudAlert,
   CloudCheck,
   CloudOff,
+  Columns2,
   Keyboard,
+  Layers,
   LayoutGrid,
   Lock,
   Moon,
+  Plus,
   RefreshCw,
   Search,
   Settings,
   Smartphone,
   Sparkles,
   Sun,
+  Trash2,
   Volume2,
   VolumeX,
   Wifi,
@@ -23,7 +29,7 @@ import { APP_DEFINITIONS, WALLPAPER_PRESETS } from '../../os/registry/apps';
 import { useDriveSyncStore } from '../../os/store/useDriveSyncStore';
 import { useSystemStore } from '../../os/store/useSystemStore';
 import { useVfsStore } from '../../os/store/useVfsStore';
-import { useWindowStore } from '../../os/store/useWindowStore';
+import { MAX_SPACES, useWindowStore } from '../../os/store/useWindowStore';
 import { formatBytes } from '../../os/vfs/pathUtils';
 
 type MenuKey = 'apple' | 'file' | 'edit' | 'view' | 'go' | 'window' | 'help' | null;
@@ -83,11 +89,23 @@ export function MacMenuBar() {
 
   const windows = useWindowStore((s) => s.windows);
   const activeWindowId = useWindowStore((s) => s.activeWindowId);
+  const spaces = useWindowStore((s) => s.spaces);
+  const activeSpaceId = useWindowStore((s) => s.activeSpaceId);
+  const stageManagerEnabled = useWindowStore((s) => s.stageManagerEnabled);
+  const layoutPresets = useWindowStore((s) => s.layoutPresets);
   const openApp = useWindowStore((s) => s.openApp);
   const closeActiveWindow = useWindowStore((s) => s.closeActiveWindow);
   const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
   const minimizeAllWindows = useWindowStore((s) => s.minimizeAllWindows);
   const toggleMaximize = useWindowStore((s) => s.toggleMaximize);
+  const switchSpace = useWindowStore((s) => s.switchSpace);
+  const switchSpaceByDelta = useWindowStore((s) => s.switchSpaceByDelta);
+  const addSpace = useWindowStore((s) => s.addSpace);
+  const toggleMissionControl = useWindowStore((s) => s.toggleMissionControl);
+  const toggleStageManager = useWindowStore((s) => s.toggleStageManager);
+  const saveCurrentLayoutPreset = useWindowStore((s) => s.saveCurrentLayoutPreset);
+  const applyLayoutPreset = useWindowStore((s) => s.applyLayoutPreset);
+  const deleteLayoutPreset = useWindowStore((s) => s.deleteLayoutPreset);
 
   const getTotalUsedBytes = useVfsStore((s) => s.getTotalUsedBytes);
   const createFolder = useVfsStore((s) => s.createFolder);
@@ -99,6 +117,8 @@ export function MacMenuBar() {
   const driveDirty = useDriveSyncStore((s) => s.isDirty);
 
   const [openMenu, setOpenMenu] = useState<MenuKey>(null);
+  const [spacesPopoverOpen, setSpacesPopoverOpen] = useState(false);
+  const [newPresetName, setNewPresetName] = useState('');
   const [now, setNow] = useState(() => new Date());
 
   useEffect(() => {
@@ -107,12 +127,28 @@ export function MacMenuBar() {
   }, []);
 
   useEffect(() => {
-    const onDown = () => setOpenMenu(null);
+    const onDown = () => {
+      setOpenMenu(null);
+      setSpacesPopoverOpen(false);
+    };
     window.addEventListener('mousedown', onDown);
     return () => window.removeEventListener('mousedown', onDown);
   }, []);
 
-  const activeWin = windows.find((w) => w.id === activeWindowId && !w.isMinimized) ?? null;
+  const fallbackSpaceId = spaces[0]?.id ?? 'space-1';
+  const activeSpaceIdx = Math.max(
+    0,
+    spaces.findIndex((sp) => sp.id === activeSpaceId)
+  );
+  const activeSpace = spaces[activeSpaceIdx] ?? spaces[0];
+
+  const activeWin =
+    windows.find(
+      (w) =>
+        w.id === activeWindowId &&
+        !w.isMinimized &&
+        (w.spaceId || fallbackSpaceId) === activeSpaceId
+    ) ?? null;
   const activeAppLabel =
     !activeWin || activeWin.appId === 'files' ? 'Finder' : APP_DEFINITIONS[activeWin.appId].shortName;
 
@@ -198,15 +234,36 @@ export function MacMenuBar() {
                 : openMenu === 'window'
                   ? [
                       {
+                        label: 'Mission Control (전체 창 보기)',
+                        shortcut: 'F3',
+                        action: () => toggleMissionControl(),
+                      },
+                      {
+                        label: stageManagerEnabled ? 'Stage Manager 끄기' : 'Stage Manager 켜기',
+                        action: () => toggleStageManager(),
+                      },
+                      {
+                        label: '이전 Space로 이동',
+                        shortcut: '⌃←',
+                        divider: true,
+                        action: () => switchSpaceByDelta(-1),
+                      },
+                      {
+                        label: '다음 Space로 이동',
+                        shortcut: '⌃→',
+                        action: () => switchSpaceByDelta(1),
+                      },
+                      {
                         label: '현재 창 최소화 (Genie)',
                         shortcut: '⌘M',
+                        divider: true,
                         action: () => activeWin && minimizeWindow(activeWin.id),
                       },
                       {
                         label: '확대/축소',
                         action: () => activeWin && toggleMaximize(activeWin.id),
                       },
-                      { label: '모든 창 최소화', divider: true, action: () => minimizeAllWindows() },
+                      { label: '현재 Space 모든 창 최소화', divider: true, action: () => minimizeAllWindows() },
                     ]
                   : [
                       { label: '키보드 단축키 치트시트', shortcut: 'F1', action: () => setCheatSheetOpen(true) },
@@ -250,6 +307,14 @@ export function MacMenuBar() {
         ))}
       </div>
     );
+  };
+
+  const handleSavePresetFromMenuBar = () => {
+    if (!newPresetName.trim()) return;
+    const saved = saveCurrentLayoutPreset(newPresetName.trim());
+    if (saved) {
+      setNewPresetName('');
+    }
   };
 
   return (
@@ -300,8 +365,39 @@ export function MacMenuBar() {
           ))}
         </div>
 
-        {/* Right: Drive, Battery, Wi-Fi, Spotlight, Control Center, Date/Time */}
+        {/* Right: Spaces, Mission Control, Drive, Battery, Wi-Fi, Spotlight, Control Center, Date/Time */}
         <div className="mac-menubar-right">
+          {/* Spaces & Layout Presets Pill */}
+          <button
+            type="button"
+            id="btn-menubar-spaces"
+            className={`mac-mb-btn mac-mb-space-pill ${spacesPopoverOpen ? 'is-open' : ''}`}
+            title="가상 데스크톱(Spaces) 및 레이아웃 프리셋 (Ctrl + ←/→)"
+            onClick={() => {
+              setOpenMenu(null);
+              setControlCenterOpen(false);
+              setCalendarOpen(false);
+              setSpacesPopoverOpen((v) => !v);
+            }}
+          >
+            <span className="mac-mb-space-num">{activeSpaceIdx + 1}</span>
+            <span>{activeSpace?.name ?? '데스크톱 1'}</span>
+          </button>
+
+          {/* Mission Control Quick Trigger */}
+          <button
+            type="button"
+            id="btn-menubar-mc"
+            className="mac-mb-icon-btn"
+            title="Mission Control (F3 / Ctrl+↑)"
+            onClick={() => {
+              setSpacesPopoverOpen(false);
+              toggleMissionControl();
+            }}
+          >
+            <Layers size={13.5} strokeWidth={2.2} />
+          </button>
+
           <button
             type="button"
             className="mac-mb-icon-btn"
@@ -356,7 +452,10 @@ export function MacMenuBar() {
             id="btn-menubar-cc"
             className={`mac-mb-icon-btn ${controlCenterOpen ? 'is-open' : ''}`}
             title="제어 센터"
-            onClick={() => setControlCenterOpen(!controlCenterOpen)}
+            onClick={() => {
+              setSpacesPopoverOpen(false);
+              setControlCenterOpen(!controlCenterOpen);
+            }}
           >
             <ControlCenterIconSvg />
           </button>
@@ -365,7 +464,10 @@ export function MacMenuBar() {
             type="button"
             id="btn-menubar-clock"
             className={`mac-mb-btn mac-mb-clock ${calendarOpen ? 'is-open' : ''}`}
-            onClick={() => setCalendarOpen(!calendarOpen)}
+            onClick={() => {
+              setSpacesPopoverOpen(false);
+              setCalendarOpen(!calendarOpen);
+            }}
           >
             <span>{macDateTimeStr}</span>
             {unreadCount > 0 && <span className="mac-mb-unread-dot" />}
@@ -374,6 +476,161 @@ export function MacMenuBar() {
       </header>
 
       {renderDropdown()}
+
+      {/* Spaces & Window Layout Presets Popover */}
+      {spacesPopoverOpen && (
+        <section
+          id="menubar-spaces-popover"
+          className="os-popover mac-spaces-popover"
+          aria-label="Spaces 및 레이아웃 프리셋"
+          onMouseDown={(e) => e.stopPropagation()}
+        >
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 8 }}>
+            <span style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)' }}>
+              가상 데스크톱 (Spaces · ⌃←/→)
+            </span>
+            <button
+              type="button"
+              className="os-btn"
+              style={{ height: 22, fontSize: 11, padding: '0 8px' }}
+              onClick={() => {
+                setSpacesPopoverOpen(false);
+                toggleMissionControl();
+              }}
+            >
+              Mission Control (F3)
+            </button>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: 'repeat(2, 1fr)', gap: 6, marginBottom: 10 }}>
+            {spaces.map((sp, idx) => {
+              const isCur = sp.id === activeSpaceId;
+              const winCount = windows.filter(
+                (w) => (w.spaceId || fallbackSpaceId) === sp.id
+              ).length;
+              return (
+                <button
+                  key={sp.id}
+                  type="button"
+                  className={`mac-space-pop-item ${isCur ? 'is-active' : ''}`}
+                  onClick={() => {
+                    switchSpace(sp.id);
+                    setSpacesPopoverOpen(false);
+                  }}
+                >
+                  <span className="mac-space-pop-idx">{idx + 1}</span>
+                  <div style={{ minWidth: 0, textAlign: 'left', flex: 1 }}>
+                    <div style={{ fontSize: 12, fontWeight: 600, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                      {sp.name}
+                    </div>
+                    <div style={{ fontSize: 10.5, opacity: 0.72 }}>열린 창 {winCount}개</div>
+                  </div>
+                </button>
+              );
+            })}
+            {spaces.length < MAX_SPACES && (
+              <button
+                type="button"
+                className="mac-space-pop-item is-add"
+                onClick={() => {
+                  const id = addSpace();
+                  if (id) switchSpace(id);
+                }}
+              >
+                <Plus size={14} />
+                <span style={{ fontSize: 11.5, fontWeight: 600 }}>새 데스크톱</span>
+              </button>
+            )}
+          </div>
+
+          <div
+            style={{
+              borderTop: '1px solid var(--border-subtle)',
+              paddingTop: 10,
+              marginBottom: 10,
+              display: 'flex',
+              alignItems: 'center',
+              justifyContent: 'space-between',
+            }}
+          >
+            <div style={{ display: 'flex', alignItems: 'center', gap: 6, fontSize: 12, fontWeight: 600 }}>
+              <Columns2 size={14} color="var(--accent)" />
+              <span>Stage Manager</span>
+            </div>
+            <button
+              type="button"
+              className={`os-btn ${stageManagerEnabled ? 'os-btn-primary' : ''}`}
+              style={{ height: 24, fontSize: 11, padding: '0 10px' }}
+              onClick={toggleStageManager}
+            >
+              {stageManagerEnabled ? '켜짐' : '꺼짐'}
+            </button>
+          </div>
+
+          {/* Layout Presets */}
+          <div style={{ borderTop: '1px solid var(--border-subtle)', paddingTop: 10 }}>
+            <div style={{ fontSize: 11.5, fontWeight: 700, color: 'var(--text-secondary)', marginBottom: 7 }}>
+              창 레이아웃 프리셋 (1클릭 복원)
+            </div>
+            <div style={{ display: 'flex', flexDirection: 'column', gap: 5, maxHeight: 170, overflowY: 'auto' }}>
+              {layoutPresets.map((preset) => (
+                <div key={preset.id} style={{ display: 'flex', alignItems: 'center', gap: 4 }}>
+                  <button
+                    type="button"
+                    className="mac-preset-pop-btn"
+                    onClick={() => {
+                      applyLayoutPreset(preset.id);
+                      setSpacesPopoverOpen(false);
+                    }}
+                  >
+                    <div style={{ textAlign: 'left', minWidth: 0, flex: 1 }}>
+                      <div style={{ fontSize: 12, fontWeight: 600 }}>{preset.name}</div>
+                      <div style={{ fontSize: 10.5, color: 'var(--text-secondary)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
+                        {preset.description}
+                      </div>
+                    </div>
+                  </button>
+                  {!preset.builtIn && (
+                    <button
+                      type="button"
+                      className="win-tool-btn"
+                      title="프리셋 삭제"
+                      onClick={() => deleteLayoutPreset(preset.id)}
+                    >
+                      <Trash2 size={12} />
+                    </button>
+                  )}
+                </div>
+              ))}
+            </div>
+
+            {/* Save Current Layout Inline */}
+            <div style={{ display: 'flex', gap: 6, marginTop: 8 }}>
+              <input
+                type="text"
+                className="os-input"
+                style={{ flex: 1, height: 28, fontSize: 11.5 }}
+                placeholder="현재 창 배치 이름 (예: 작업 모드)"
+                value={newPresetName}
+                onChange={(e) => setNewPresetName(e.target.value)}
+                onKeyDown={(e) => {
+                  if (e.key === 'Enter') handleSavePresetFromMenuBar();
+                }}
+              />
+              <button
+                type="button"
+                className="os-btn os-btn-primary"
+                style={{ height: 28, fontSize: 11.5, padding: '0 10px' }}
+                disabled={!newPresetName.trim()}
+                onClick={handleSavePresetFromMenuBar}
+              >
+                {newPresetName.trim() ? <Check size={12} /> : <BookmarkPlus size={12} />}
+                <span>저장</span>
+              </button>
+            </div>
+          </div>
+        </section>
+      )}
 
       {/* macOS Sonoma Control Center Popover */}
       {controlCenterOpen && (
@@ -437,15 +694,42 @@ export function MacMenuBar() {
 
               <button
                 type="button"
-                className={`mac-cc-card mac-cc-toggle ${glassBlur ? 'is-on' : ''}`}
-                onClick={() => setGlassBlur(!glassBlur)}
+                className={`mac-cc-card mac-cc-toggle ${stageManagerEnabled ? 'is-on' : ''}`}
+                onClick={toggleStageManager}
               >
-                <span className={`mac-cc-circle ${glassBlur ? 'is-on' : ''}`}>
-                  <Sparkles size={14} />
+                <span className={`mac-cc-circle ${stageManagerEnabled ? 'is-on' : ''}`}>
+                  <Columns2 size={14} />
                 </span>
-                <span style={{ fontSize: 12, fontWeight: 600 }}>반투명 블러</span>
+                <span style={{ fontSize: 12, fontWeight: 600 }}>Stage Manager</span>
               </button>
             </div>
+          </div>
+
+          <div style={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: 10 }}>
+            <button
+              type="button"
+              className={`mac-cc-card mac-cc-toggle ${glassBlur ? 'is-on' : ''}`}
+              onClick={() => setGlassBlur(!glassBlur)}
+            >
+              <span className={`mac-cc-circle ${glassBlur ? 'is-on' : ''}`}>
+                <Sparkles size={14} />
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 600 }}>반투명 블러</span>
+            </button>
+
+            <button
+              type="button"
+              className="mac-cc-card mac-cc-toggle"
+              onClick={() => {
+                setControlCenterOpen(false);
+                toggleMissionControl();
+              }}
+            >
+              <span className="mac-cc-circle">
+                <Layers size={14} />
+              </span>
+              <span style={{ fontSize: 12, fontWeight: 600 }}>Mission Control</span>
+            </button>
           </div>
 
           {/* Widgets */}

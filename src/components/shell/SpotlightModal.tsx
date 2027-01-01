@@ -221,6 +221,72 @@ export function SpotlightModal() {
         }
       }
 
+      // 4b. Spaces, Mission Control, Stage Manager & Window Layout Presets
+      const winState = useWindowStore.getState();
+      if (
+        'mission control'.includes(q) ||
+        '미션 컨트롤'.includes(q) ||
+        '전체 창'.includes(q) ||
+        q === 'f3'
+      ) {
+        items.push({
+          id: 'ws-mission-control',
+          group: '시스템 설정 및 폰트',
+          title: 'Mission Control 열기 (F3)',
+          subtitle: '모든 Spaces와 열린 창을 한눈에 보고 전환',
+          kind: 'settings',
+          icon: <Settings size={18} color="#38bdf8" />,
+          action: () => winState.setMissionControlOpen(true),
+        });
+      }
+      if ('stage manager'.includes(q) || '스테이지 매니저'.includes(q) || '스테이지'.includes(q)) {
+        items.push({
+          id: 'ws-stage-manager',
+          group: '시스템 설정 및 폰트',
+          title: winState.stageManagerEnabled ? 'Stage Manager 끄기' : 'Stage Manager 켜기',
+          subtitle: '활성 창 집중 및 좌측 최근 창 썸네일 스트립 전환',
+          kind: 'settings',
+          icon: <Settings size={18} color="#34d399" />,
+          action: () => winState.toggleStageManager(),
+        });
+      }
+      for (const preset of winState.layoutPresets) {
+        if (
+          preset.name.toLowerCase().includes(q) ||
+          preset.description.toLowerCase().includes(q) ||
+          '레이아웃'.includes(q) ||
+          '프리셋'.includes(q) ||
+          'layout'.includes(q)
+        ) {
+          items.push({
+            id: `ws-preset-${preset.id}`,
+            group: '시스템 설정 및 폰트',
+            title: `레이아웃: ${preset.name}`,
+            subtitle: `${preset.description} · Enter로 즉시 적용`,
+            kind: 'settings',
+            icon: <Settings size={18} color="#f59e0b" />,
+            action: () => winState.applyLayoutPreset(preset.id),
+          });
+        }
+      }
+      winState.spaces.forEach((sp, idx) => {
+        if (
+          sp.name.toLowerCase().includes(q) ||
+          `space ${idx + 1}`.includes(q) ||
+          `데스크톱 ${idx + 1}`.includes(q)
+        ) {
+          items.push({
+            id: `ws-space-${sp.id}`,
+            group: '시스템 설정 및 폰트',
+            title: `Space ${idx + 1}: ${sp.name}`,
+            subtitle: '가상 데스크톱으로 즉시 전환 (Ctrl + ←/→)',
+            kind: 'settings',
+            icon: <Settings size={18} color="#a78bfa" />,
+            action: () => winState.switchSpace(sp.id),
+          });
+        }
+      });
+
       const nodes = useVfsStore.getState().nodes;
       const installedFonts = listInstalledFonts(nodes);
       for (const font of installedFonts) {

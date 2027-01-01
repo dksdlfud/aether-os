@@ -6,9 +6,11 @@ import { LaunchpadOverlay } from './components/shell/LaunchpadOverlay';
 import { LockScreen } from './components/shell/LockScreen';
 import { MacDock } from './components/shell/MacDock';
 import { MacMenuBar } from './components/shell/MacMenuBar';
+import { MissionControlOverlay } from './components/shell/MissionControlOverlay';
 import { MobileShell } from './components/shell/MobileShell';
 import { ContextMenuOverlay, ToastOverlay } from './components/shell/Overlays';
 import { SpotlightModal } from './components/shell/SpotlightModal';
+import { StageManagerStrip } from './components/shell/StageManagerStrip';
 import { SystemModals } from './components/shell/SystemModals';
 import { GenieOverlay } from './components/window/GenieOverlay';
 import { SnapPreviewOverlay } from './components/window/SnapPreviewOverlay';
@@ -375,8 +377,10 @@ export function App() {
           ))}
 
           <GenieOverlay />
+          <StageManagerStrip />
           <MacDock />
           <LaunchpadOverlay />
+          <MissionControlOverlay />
         </>
       )}
 

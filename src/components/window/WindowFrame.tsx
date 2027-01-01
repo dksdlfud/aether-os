@@ -30,6 +30,9 @@ export function WindowFrame({
 }) {
   const activeWindowId = useWindowStore((s) => s.activeWindowId);
   const restoringWindowId = useWindowStore((s) => s.restoringWindowId);
+  const spaces = useWindowStore((s) => s.spaces);
+  const activeSpaceId = useWindowStore((s) => s.activeSpaceId);
+  const stageManagerEnabled = useWindowStore((s) => s.stageManagerEnabled);
   const focusWindow = useWindowStore((s) => s.focusWindow);
   const closeWindow = useWindowStore((s) => s.closeWindow);
   const minimizeWindow = useWindowStore((s) => s.minimizeWindow);
@@ -38,6 +41,7 @@ export function WindowFrame({
   const snapWindow = useWindowStore((s) => s.snapWindow);
   const unsnapWindowOnDrag = useWindowStore((s) => s.unsnapWindowOnDrag);
   const setActiveSnapPreview = useWindowStore((s) => s.setActiveSnapPreview);
+  const moveWindowToSpace = useWindowStore((s) => s.moveWindowToSpace);
 
   const [isDragging, setIsDragging] = useState(false);
   const [tilePopoverOpen, setTilePopoverOpen] = useState(false);
@@ -51,7 +55,14 @@ export function WindowFrame({
     wasSnapped: boolean;
   } | null>(null);
 
-  const isFocused = activeWindowId === win.id && !win.isMinimized;
+  const fallbackSpaceId = spaces[0]?.id ?? 'space-1';
+  const winSpaceId = win.spaceId || fallbackSpaceId;
+  const isInActiveSpace = winSpaceId === activeSpaceId;
+  const isHiddenByStage =
+    stageManagerEnabled && isInActiveSpace && !win.isMinimized && activeWindowId !== win.id;
+  const isWindowHidden = win.isMinimized || !isInActiveSpace || isHiddenByStage;
+
+  const isFocused = activeWindowId === win.id && !isWindowHidden;
   const isRestoringGenie = restoringWindowId === win.id;
 
   const setGlobalDragging = (active: boolean) => {
@@ -191,12 +202,12 @@ export function WindowFrame({
     <section
       id={`os-window-${win.id}`}
       aria-label={win.title}
-      aria-hidden={win.isMinimized || undefined}
+      aria-hidden={isWindowHidden || undefined}
       className={`os-window mac-window ${isFocused ? 'is-focused' : ''} ${
         win.isMaximized ? 'is-maximized' : ''
       } ${win.snapZone ? 'is-snapped' : ''} ${isDragging ? 'is-dragging' : ''}`}
       style={{
-        display: win.isMinimized ? 'none' : 'flex',
+        display: isWindowHidden ? 'none' : 'flex',
         visibility: isRestoringGenie ? 'hidden' : 'visible',
         left: win.x,
         top: win.y,
@@ -311,6 +322,50 @@ export function WindowFrame({
                     </button>
                   ))}
                 </div>
+
+                {spaces.length > 1 && (
+                  <>
+                    <div
+                      style={{
+                        fontSize: 10.5,
+                        fontWeight: 700,
+                        color: 'var(--text-muted)',
+                        padding: '8px 6px 4px',
+                        marginTop: 6,
+                        borderTop: '1px solid var(--border-subtle)',
+                      }}
+                    >
+                      다른 Space로 이동
+                    </div>
+                    <div style={{ display: 'flex', flexWrap: 'wrap', gap: 4 }}>
+                      {spaces.map((sp, idx) => {
+                        const isHere = sp.id === winSpaceId;
+                        return (
+                          <button
+                            key={sp.id}
+                            type="button"
+                            disabled={isHere}
+                            className="mac-tile-btn"
+                            style={{
+                              flexDirection: 'row',
+                              padding: '4px 7px',
+                              fontSize: 10.5,
+                              opacity: isHere ? 0.45 : 1,
+                            }}
+                            onClick={() => {
+                              moveWindowToSpace(win.id, sp.id);
+                              setTilePopoverOpen(false);
+                            }}
+                          >
+                            <span>
+                              {idx + 1}. {sp.name}
+                            </span>
+                          </button>
+                        );
+                      })}
+                    </div>
+                  </>
+                )}
               </div>
             )}
           </div>

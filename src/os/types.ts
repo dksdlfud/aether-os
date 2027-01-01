@@ -73,6 +73,31 @@ export interface WindowInstance {
   snapZone: SnapZone;
   restoreBounds?: WindowBounds;
   payload?: WindowPayload;
+  spaceId?: string;
+}
+
+export interface DesktopSpace {
+  id: string;
+  name: string;
+}
+
+export interface LayoutPresetWindowSpec {
+  appId: AppId;
+  rx: number;
+  ry: number;
+  rw: number;
+  rh: number;
+  snapZone?: SnapZone;
+  payload?: WindowPayload;
+  title?: string;
+}
+
+export interface WorkspaceLayoutPreset {
+  id: string;
+  name: string;
+  description: string;
+  builtIn?: boolean;
+  windows: LayoutPresetWindowSpec[];
 }
 
 export type ThemeMode = 'dark' | 'light';

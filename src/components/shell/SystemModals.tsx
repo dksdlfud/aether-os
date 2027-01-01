@@ -72,6 +72,45 @@ export function SystemModals() {
           target.isContentEditable ||
           Boolean(target.closest('.cm-editor')));
 
+      // F3 or Ctrl + ArrowUp -> Mission Control
+      if (e.key === 'F3' || (e.ctrlKey && !e.metaKey && !e.altKey && e.key === 'ArrowUp' && !isEditingText)) {
+        e.preventDefault();
+        useWindowStore.getState().toggleMissionControl();
+        return;
+      }
+
+      // Ctrl + ArrowLeft / ArrowRight -> Switch Spaces (Virtual Desktops)
+      if (
+        e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        !isEditingText &&
+        (e.key === 'ArrowLeft' || e.key === 'ArrowRight')
+      ) {
+        e.preventDefault();
+        useWindowStore.getState().switchSpaceByDelta(e.key === 'ArrowLeft' ? -1 : 1);
+        return;
+      }
+
+      // Ctrl + 1..4 -> Jump directly to Space 1..4
+      if (
+        e.ctrlKey &&
+        !e.metaKey &&
+        !e.altKey &&
+        !e.shiftKey &&
+        !isEditingText &&
+        ['1', '2', '3', '4'].includes(e.key)
+      ) {
+        const spaces = useWindowStore.getState().spaces;
+        const target = spaces[Number(e.key) - 1];
+        if (target) {
+          e.preventDefault();
+          useWindowStore.getState().switchSpace(target.id);
+          return;
+        }
+      }
+
       // F1 or Ctrl+/ -> Shortcut Cheat Sheet
       if (e.key === 'F1' || ((e.ctrlKey || e.metaKey) && e.key === '/' && !isEditingText)) {
         e.preventDefault();
@@ -347,12 +386,13 @@ export function SystemModals() {
                   전역 OS & 창 제어
                 </div>
                 {[
-                  ['Ctrl / ⌘ + K', 'Spotlight 앱·파일 검색 & 수식 계산'],
+                  ['F3 또는 Ctrl + ↑', 'Mission Control 전체 창 보기 & 레이아웃 프리셋'],
+                  ['Ctrl + ← / →', '가상 데스크톱 (Spaces) 좌우 전환'],
+                  ['Ctrl + 1 ~ 4', '특정 데스크톱 Space로 바로 이동'],
+                  ['Ctrl / ⌘ + K', 'Spotlight 앱·파일·수식·단위 변환 검색'],
                   ['Alt + ` (백틱)', '열린 창 빠른 전환기 (Window Switcher)'],
-                  ['Alt + W', '현재 활성 창 닫기'],
-                  ['Alt + M', '현재 활성 창 최소화'],
+                  ['Alt + W / Alt + M', '현재 활성 창 닫기 / 최소화'],
                   ['F1 또는 Ctrl + /', '단축키 가이드 열기 / 닫기'],
-                  ['타이틀바 더블클릭', '창 최대화 / 원래 크기 복원'],
                   ['창 화면 끝 드래그', '7구역 Aero Snap 화면 자동 분할'],
                 ].map(([k, desc]) => (
                   <div
